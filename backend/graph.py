@@ -1,12 +1,13 @@
 """Immutable evidence topology and sparse, versioned audience projections."""
 
-from collections import defaultdict
-from datetime import UTC, datetime
-from graphlib import TopologicalSorter, CycleError
 import hashlib
 import re
 import unicodedata
+from collections import defaultdict
+from datetime import UTC, datetime
+from graphlib import CycleError, TopologicalSorter
 
+CANARY = "MX7Q-V9N2-ZT48"
 PUBLIC, PRIVATE = SCOPES = ("PUBLIC", "PRIVATE_RESEARCH")
 A, B, C, D = "fe01", "ae02", "cd03", "bb04"
 TIME, PRESENCE, WHY, BOTH = "71fc", "72ef", "73fa", "74bc"

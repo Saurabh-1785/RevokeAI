@@ -1,23 +1,25 @@
-import pytest
 from copy import deepcopy
+
+import pytest
+
+from backend.answers import Answers, authorize
 from backend.graph import (
+    BOTH,
+    PRESENCE,
+    PRIVATE,
+    PUBLIC,
+    TIME,
+    WHY,
     A,
     B,
     C,
     D,
-    TIME,
-    WHY,
-    PRESENCE,
-    BOTH,
-    PUBLIC,
-    PRIVATE,
     Graph,
-    fixture,
     claim,
+    fixture,
     normalize,
 )
-from backend.store import Store, Conflict
-from backend.answers import Answers, authorize
+from backend.store import Conflict, Store
 
 
 @pytest.mark.parametrize(

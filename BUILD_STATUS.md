@@ -9,3 +9,8 @@
 - Implemented WAL persistence, deterministic synthetic graph, sparse projections, rollback, previews, versioned derivatives, proof-aware answers and cache.
 - Ran `.venv/bin/python -m pytest -q` — 11 passed. In-memory withdrawal affected five artifacts and regenerated the timetable-only Spanish caption.
 - Next — session/API integration, concurrency and scenario tests, browser dashboard, audit and benchmarks.
+
+## HTTP checkpoint
+- Added signed, revocable demo sessions, origin/header checks, final ASGI epoch gate, purpose-scoped reads, verified generation fallback, text ingestion/review and 17 automatic audit cases.
+- The sandbox stalled asyncio socket wakeups. Re-ran `timeout 60 .venv/bin/python -m pytest -q --tb=short` with network-capable local execution. 19 passed, one Starlette TestClient dependency deprecation warning.
+- Corrected an over-broad identity intent for “whose honor”. Next — browser, benchmark, full rerun.

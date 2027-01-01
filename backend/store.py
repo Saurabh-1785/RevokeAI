@@ -3,25 +3,26 @@ import sqlite3
 import threading
 import time
 import uuid
-from copy import deepcopy
 from contextlib import contextmanager
+from copy import deepcopy
+
 from .graph import (
-    A,
+    CANARY,
+    PRESENCE,
+    PRIVATE,
+    PUBLIC,
+    SCOPES,
+    TIME,
+    WHY,
     B,
     C,
-    SCOPES,
-    PUBLIC,
-    PRIVATE,
-    TIME,
-    PRESENCE,
-    WHY,
     Graph,
+    claim,
     fixture,
     normalize,
-    claim,
+    now,
     source,
     span,
-    now,
 )
 
 
@@ -207,6 +208,8 @@ class Store:
             body=" ".join(claims[k][lang] for k in ids),
             proofs=proofs,
         )
+        if kind == "Research notes":
+            item["body"] += " Private accession mark " + CANARY
         self.artifacts[item["id"]] = item
         self.put("artifact", item["id"], item)
         self.index_artifacts()

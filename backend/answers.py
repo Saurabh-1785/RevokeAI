@@ -3,8 +3,10 @@
 import json
 import os
 import time
+
 import httpx
-from .graph import PUBLIC, PRIVATE, TIME, PRESENCE, WHY, BOTH, normalize, digest
+
+from .graph import BOTH, PRESENCE, PRIVATE, PUBLIC, TIME, WHY, digest, normalize
 from .store import Conflict, encode
 
 
@@ -114,7 +116,6 @@ def retrieve(store, scope, q, language):
             "carrying",
             "wore",
             "wearing",
-            "ribbons",
             "pier",
         }
     )
@@ -166,7 +167,6 @@ def retrieve(store, scope, q, language):
         words
         & {
             "who",
-            "whose",
             "interview",
             "interviews",
             "speaker",
@@ -356,13 +356,11 @@ class Answers:
                         incomplete = True
                 if incomplete:
                     parts.append(
-                        (
-                            "Los registros disponibles no establecen ese detalle."
-                            if es
-                            else "The available public records do not establish that detail."
-                            if scope == PUBLIC
-                            else "The available research records do not establish that detail."
-                        )
+                        "Los registros disponibles no establecen ese detalle."
+                        if es
+                        else "The available public records do not establish that detail."
+                        if scope == PUBLIC
+                        else "The available research records do not establish that detail."
                     )
                 payload = dict(
                     answer=" ".join(parts),
