@@ -567,3 +567,43 @@ def test_additional_report_paraphrases_and_german():
         assert data["answer_status"] == expected_status, (q, data)
         assert data["route"] == "strict", (q, data)
         assert "captain" not in json.dumps(data, ensure_ascii=False).casefold()
+
+
+def test_deployment_env_hosts_secure_cookie_and_passwords(monkeypatch):
+    monkeypatch.setenv("REVOKE_ALLOWED_HOSTS", "https://demo.code.run/, other.local")
+    monkeypatch.setenv("REVOKE_COOKIE_SECURE", "1")
+    monkeypatch.setenv("REVOKE_ADMIN_PASSWORD", "strong-admin-pw")
+    app = create_app(":memory:")
+    c = TestClient(
+        app,
+        base_url="https://demo.code.run",
+        headers={"x-revoke": "1", "origin": "https://demo.code.run"},
+    )
+    assert c.get("/api/health").status_code == 200
+    assert (
+        c.post(
+            "/api/auth/login",
+            json={"username": "admin", "password": "manage-local"},
+        ).status_code
+        == 401
+    )
+    res = c.post(
+        "/api/auth/login",
+        json={"username": "admin", "password": "strong-admin-pw"},
+    )
+    assert res.status_code == 200
+    set_cookie = res.headers.get("set-cookie", "").lower()
+    assert "httponly" in set_cookie and "samesite=strict" in set_cookie and "secure" in set_cookie
+    # Disallowed host still fails closed
+    bad = TestClient(app, base_url="https://evil.example")
+    assert bad.get("/api/health").status_code == 400
+    # Cross-origin POST still fails closed
+    cross = c.post(
+        "/api/auth/logout",
+        headers={"origin": "https://evil.example"},
+        json={},
+    )
+    assert cross.status_code == 403
+    out = c.post("/api/auth/logout", json={})
+    assert out.status_code == 200
+    assert "secure" in out.headers.get("set-cookie", "").lower()

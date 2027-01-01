@@ -79,12 +79,23 @@ def create_app(path=None, provider=None):
     signer = URLSafeTimedSerializer(secrets.token_hex(32))
     release = asyncio.Lock()
     passwords = {
-        "visitor": "visit-local",
-        "staff": "study-local",
-        "admin": "manage-local",
+        "visitor": os.getenv("REVOKE_VISITOR_PASSWORD") or "visit-local",
+        "staff": os.getenv("REVOKE_STAFF_PASSWORD") or "study-local",
+        "admin": os.getenv("REVOKE_ADMIN_PASSWORD") or "manage-local",
     }
+    cookie_secure = os.getenv("REVOKE_COOKIE_SECURE", "").strip().lower() in (
+        "1",
+        "true",
+        "yes",
+    )
+    extra_hosts = [
+        h.strip().removeprefix("https://").removeprefix("http://").strip("/")
+        for h in os.getenv("REVOKE_ALLOWED_HOSTS", "").split(",")
+        if h.strip()
+    ]
     app.add_middleware(
-        TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver"]
+        TrustedHostMiddleware,
+        allowed_hosts=["localhost", "127.0.0.1", "testserver", *extra_hosts],
     )
 
     security_headers = {
@@ -254,7 +265,12 @@ def create_app(path=None, provider=None):
         sessions[sid] = item.username
         response = JSONResponse(info(item.username))
         response.set_cookie(
-            "revoke", signer.dumps(sid), httponly=True, samesite="strict", max_age=28800
+            "revoke",
+            signer.dumps(sid),
+            httponly=True,
+            samesite="strict",
+            secure=cookie_secure,
+            max_age=28800,
         )
         return response
 
@@ -262,7 +278,12 @@ def create_app(path=None, provider=None):
     async def logout(request: Request):
         sessions.pop(identity(request)[0], None)
         response = JSONResponse({"ok": True})
-        response.delete_cookie("revoke")
+        response.delete_cookie(
+            "revoke",
+            httponly=True,
+            samesite="strict",
+            secure=cookie_secure,
+        )
         return response
 
     @app.get("/api/public/sources")

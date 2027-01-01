@@ -1,0 +1,16 @@
+.git
+.venv
+.env
+.pytest_cache
+.ruff_cache
+__pycache__
+*.pyc
+*.sqlite*
+*.log
+frontend/node_modules
+frontend/dist
+test-results
+results
+tests
+scripts
+*.md
