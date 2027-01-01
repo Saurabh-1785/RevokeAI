@@ -77,6 +77,7 @@ export type Bench = {
   seed: number;
   machine: string;
   events: number;
+  calls: number;
   rows: {
     size: number;
     incremental_ms: number;
@@ -84,6 +85,7 @@ export type Bench = {
     nodes: number;
     total_nodes: number;
     mismatches: number;
+    false_approvals: number;
     supports: number;
     changed: number;
   }[];
@@ -119,6 +121,7 @@ export type Work = (
 export async function api<T>(url: string, body?: unknown): Promise<T> {
   const response = await fetch("/api/" + url, {
     cache: "no-store",
+    signal: AbortSignal.timeout(url === "auth/me" ? 4500 : 45000),
     ...(body === undefined
       ? {}
       : {

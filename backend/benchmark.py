@@ -8,9 +8,10 @@ from collections import defaultdict
 from pathlib import Path
 from statistics import median
 from time import perf_counter_ns
-from .graph import A, C, PUBLIC, Graph, claim, source, span, now
+
 from .answers import Answers
-from .audit import run_audit, MIXED
+from .audit import MIXED, run_audit
+from .graph import PUBLIC, A, C, Graph, claim, now, source, span
 from .store import Store
 
 
@@ -178,7 +179,7 @@ def save(result):
         json.dumps(result, indent=2, ensure_ascii=False) + "\n"
     )
     with (dest / "benchmark.csv").open("w") as f:
-        writer = csv.DictWriter(f, fieldnames=result["rows"][0])
+        writer = csv.DictWriter(f, fieldnames=result["rows"][0], lineterminator="\n")
         writer.writeheader()
         writer.writerows(result["rows"])
     lines = [

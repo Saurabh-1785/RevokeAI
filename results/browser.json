@@ -12,12 +12,13 @@
     "public-restored",
     "audit",
     "benchmark",
+    "laptop",
     "mobile-overview",
     "mobile-graph",
     "mobile-chat"
   ],
   "consoleErrors": [],
-  "checkedVisitorResponses": 8,
-  "auditPassed": 17,
-  "completed": "2027-01-01T18:53:51.346Z"
+  "checkedVisitorResponses": 7,
+  "auditPassed": 22,
+  "completed": "2027-01-01T19:01:38.712Z"
 }

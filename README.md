@@ -1,0 +1,92 @@
+# RevokeAI · Revocable Intelligence
+
+A local museum archive that can withdraw a speaker’s permission, explain which claims survive and rebuild public materials from independently authorized evidence. All people, statements and accession data in the fixture are fictional.
+
+![Consent and evidence dashboard](results/screenshots/overview.png)
+
+## Run locally
+
+Use Bash, Python 3.11+ with venv or uv, and Node.js 22.12+ with npm. The verified machine ran Linux x86-64 under WSL2, CPython 3.14.8, Node 26.12.0 and npm 11.20.0. The first install needs package registry access. No inference key or separate database is required.
+
+```bash
+bash scripts/start.sh
+```
+
+Open **http://127.0.0.1:8000/**. The launcher installs pinned dependencies, builds the React client, creates the SQLite tables and fixture if absent, and serves everything on loopback. Stop with Ctrl+C. For a fast restart with dependencies and bundle in place, run the following from the repository root.
+
+```bash
+.venv/bin/python -m uvicorn backend.main:create_app --factory --host 127.0.0.1 --port 8000 --workers 1 --no-access-log
+```
+
+| Select account | API username | Local demo password | Scope |
+|---|---|---|---|
+| Administrator | admin | manage-local | Consent, privileged graph, imports, artifacts and evaluation |
+| Museum staff | staff | study-local | Research and public exhibit |
+| Public visitor | visitor | visit-local | Public chat and authorized editions |
+
+These are documented synthetic demo accounts. Keep the service local. Use separate browser profiles for simultaneous roles. Sessions are signed, HTTP-only, SameSite Strict and expire after eight hours or a server restart. Logging out removes the session on the server. The server accepts same-origin JSON writes with a custom header. The browser keeps no conversation in local storage.
+
+See [DEMO.md](DEMO.md) for the short walkthrough, [BUILD_STATUS.md](BUILD_STATUS.md) for the verification log and [results](results/) for actual measurements and screenshots.
+
+### Reset and development
+
+The default database is `museum.sqlite` in the launch directory. Override it with `REVOKE_DB` before startup. **Reset demo** replaces the fixture, imported material, cached answers, audit and event history. It advances the epoch and preserves the latest benchmark. The E2E script always uses a separate in-memory database. For frontend hot reload, start the backend, then run `npm --prefix frontend run dev` and open the local Vite address. Use a single backend process for each database.
+
+## How evidence becomes an answer
+
+1. [graph.py](backend/graph.py) validates source spans, versions, non-empty supports and a directed acyclic graph. Claims require approval. Every member in a justification must hold. Each alternative justification is sufficient on its own. A copied source must also have an authorized origin. Deterministic support order picks a root proof.
+2. [store.py](backend/store.py) keeps the topology and two projections in memory. SQLite WAL persists versioned JSON records, per-audience proof rows, an epoch, events and cache entries. The length of a row’s valid support list is its support count. The proof stamp incorporates member versions, selected justification and policy revisions. Each derivative stores the exact proof for each claim plus its parent generation. Static audio files are never created.
+3. Preview evaluates only descendants of the changed source against a read-only overlay. Apply requires the base epoch. One transaction updates policy, affected rows, stale or blocked generations, cache and event. A failure rolls back and reloads the committed view. Policy edits propagate incrementally. Import and review rebuild the topology and both projections. Cache invalidation is deliberately global at each new epoch.
+4. [answers.py](backend/answers.py) uses the server-derived role and purpose to select a projection **before** ranking. English and Spanish intents handle the fixture, with token overlap for general approved imports. Missing facts produce a neutral partial answer or abstention. Single facts use approved text. Suspicious, incomplete, private and translated requests use strict local rendering. A configured provider can order eligible English clauses for complete public multi-fact requests. Only a permutation of the permitted IDs is accepted. Model prose never reaches the visitor.
+5. The service verifies the epoch and proof stamps on cache hits and after generation, retries once on conflict and fails closed thereafter. [main.py](backend/main.py) buffers API responses and serializes final session and epoch checks and ASGI publication with policy writes. No streaming begins before verification. Rebuilding selects currently permitted claims from scratch. Fixed Spanish templates feed [offline eSpeak NG narration](backend/speech.py). The player requests current WAV bytes by protected ID. Epoch polling every 1.2 seconds clears displayed answers and stops active playback on an observed change.
+6. [audit.py](backend/audit.py) tests the same answer service after consent changes, including newspaper activation. Expectations are computed from fixture policies separately from the graph. Audit cache writes run in a rolled-back savepoint. Admin reports contain synthetic ground truth and observed behavior. Public clients cannot fetch them.
+
+### Import and optional inference
+
+**Sources → Import document** accepts pasted synthetic text, TXT, Markdown, a JSON array of strings or a JSON object with a string `body`. Enter a title and explicitly confirm independence or select a parent source. The offline path stages up to 50 distinct nonempty lines. Review each evidence span and approve or reject it. Grant the desired policy separately through Consent control. Neither approval alone nor permission alone suffices. Exact document duplicates require an origin. An admin must assess paraphrases, independence, metadata and entailment. Imported statements remain separate and do not automatically merge into the curated museum claims.
+
+Optional live mode uses a server-side HTTPS Chat Completions-compatible endpoint with a bearer key. Set `REVOKE_CHAT_URL` to the full chat completions URL, `REVOKE_MODEL` to an accessible model ID and `REVOKE_MODEL_KEY` to a valid inference key. Export these variables in the launching shell. The supplied `.env.example` is a template. A local .env is ignored by Git and must be loaded into the shell explicitly. No key belongs in the frontend.
+
+- **Live enabled** indicates configuration only. Each answer reports its actual mode, latency and call count. Cache hits make no calls. Invalid JSON, unapproved IDs, timeouts and provider errors fall back to approved clauses. Each HTTP operation uses a five-second timeout and no automatic retries.
+- **Send for extraction** is a separate opt-in administrator action. Only the submitted synthetic document is sent for this request. The app validates unique verbatim spans and requires human review. An invalid suggestion can be replaced with offline line review. The public ordering request only sends selected, authorized fixture claims. It excludes the question, chat history, uploads and audit data.
+- To smoke-test with your own authorized provider, ask the initial mixed question in a fresh visitor session and inspect the mode. In the administrator import form, try a short synthetic paragraph and inspect the pending quotes before approving. Live requests may incur charges. No live call was made during this build.
+
+## Tests and measurements
+
+Run after setup. Browser tests require a Playwright Chromium installation or a compatible executable specified with `CHROMIUM_PATH`.
+
+```bash
+.venv/bin/python -m pytest -q
+.venv/bin/ruff check backend tests
+npm --prefix frontend run build
+(cd frontend && npx playwright install chromium)
+bash scripts/e2e.sh
+.venv/bin/python -m backend.benchmark
+```
+
+The E2E script uses port 8129 by default, configurable with `REVOKE_TEST_PORT`. It launches three isolated contexts, checks API payloads, the DOM, browser errors, actual WAV playback, stale links, import, reset and narrow layouts. It writes [browser.json](results/browser.json) and [screenshots](results/screenshots/). To exercise installation in a fresh temporary directory, stop the usual server and run `bash scripts/clean-check.sh`. This additionally needs curl and tar.
+
+The CLI writes [the report](results/BENCHMARK.md), [CSV](results/benchmark.csv) and [JSON](results/benchmark.json). **Benchmark → Run benchmark** runs the same comparison and stores that run in SQLite. In-memory timings compare projection and artifact invalidation against a full traversal of the identical graph. SQLite commit timings and fixture behavior are reported separately. Latencies vary with hardware and load.
+
+### API map
+
+Every route is under `/api`. For writes send a JSON body, `X-Revoke: 1` and the signed session cookie after login. Send an empty JSON object for actions without arguments.
+
+| Routes | Use |
+|---|---|
+| GET health, auth/me · POST auth/login, auth/logout | Login takes username and password |
+| GET public/sources · POST chat | Chat takes question, purpose (visitor, research or exhibit) and language (en or es) |
+| GET artifacts, artifacts/{id}, artifacts/{id}/audio · POST artifacts/translate | Default scope is public. Staff can request research lists or items with the purpose query parameter. Translation always uses public scope |
+| GET admin/graph, admin/sources, admin/artifacts, admin/events | Management data and privileged traces |
+| POST admin/consent/preview, admin/consent/apply | Send source_id, audience (PUBLIC or PRIVATE_RESEARCH) and allowed. Apply also takes expected_epoch. A stale epoch returns 409 |
+| POST admin/scenarios/add-newspaper, admin/scenarios/reset | Newspaper takes expected_epoch. Preview the newspaper with its graph ID, allowed and stage set true |
+| POST admin/suggestions, admin/sources, admin/claims/review | Optional quote extraction takes body. Import takes title, body, origin or independent confirmation and optional quotes. Approval requires claim_id, approve and evidence_checked |
+| POST admin/audit/run, admin/benchmark/run · GET admin/audit/results, admin/benchmark/results | Privileged local evaluation |
+
+## Scope and attribution
+
+The engineering contribution is the integration of proof replacement, sparse audience projections, revocation simulation, verified publication and reproducible behavioral checks. This is application-level access control. It leaves model weights unchanged. Evidence and blocked generations remain in the local database. The app cannot recall screenshots, previously delivered bytes, network buffers, already heard audio or copies held elsewhere. Browser polling can lag, particularly in background tabs. The demo trusts the local machine, review decisions and configured provider. Use synthetic data only. It supplies no production identity management, distributed revocation guarantees, general semantic verification or proof of non-disclosure.
+
+Conceptual influences include [de Kleer’s assumption-based TMS](https://doi.org/10.1016/0004-3702(86)90080-9), [TOFU](https://arxiv.org/abs/2401.06121) and [mixed forget/retain evaluation](https://blog.ml.cmu.edu/2025/04/18/llm-unlearning-benchmarks-are-weak-measures-of-progress/). [SISA](https://arxiv.org/abs/1912.03817) and [LoRA](https://arxiv.org/abs/2106.09685) are background reading for optional research extensions. No training experiments are part of the demo.
+
+Built with FastAPI, Pydantic, Starlette, Uvicorn, itsdangerous, SQLite, HTTPX, React, TypeScript, Vite, Lucide, Inter via Fontsource, eSpeak NG via espeakng-loader, pytest, Ruff, Prettier and Playwright. See the Python requirements and npm lockfile for versions.

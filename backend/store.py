@@ -14,6 +14,7 @@ from .graph import (
     SCOPES,
     TIME,
     WHY,
+    A,
     B,
     C,
     Graph,
@@ -228,7 +229,17 @@ class Store:
             ids = [TIME, PRESENCE, WHY]
             if not any(self.views[PUBLIC][k]["stamp"] for k in ids):
                 raise ValueError("No eligible content")
-            previous = None
+            # New generations get new IDs. Keep blocked links dead after re-grant.
+            for kind, root, selected in [
+                ("Transcript", A, ids),
+                ("Schedule card", B, [TIME]),
+            ]:
+                if self.views[PUBLIC][root]["stamp"] and not any(
+                    a["kind"] == kind and self.current(a)
+                    for a in self.artifacts.values()
+                ):
+                    self.generate(kind, PUBLIC, selected)
+            previous = "Transcript"
             for kind in (
                 "Exhibit caption",
                 "Spanish caption",
@@ -254,7 +265,10 @@ class Store:
     def impact(self, source_id, scope, allowed):
         view = self.views[scope]
         delta, stats = self.graph.project(scope, view, {source_id: allowed})
-        current = lambda k: delta.get(k, view[k])
+
+        def current(k):
+            return delta.get(k, view[k])
+
         changes = {
             k: dict(before=view[k], after=row)
             for k, row in delta.items()
@@ -347,7 +361,7 @@ class Store:
                 )
             return trace
 
-    def ingest(self, title, body, origin):
+    def ingest(self, title, body, origin, quotes=None):
         with self.transaction():
             src = source(uid(), title, body, origin=origin, enabled=False)
             if (
@@ -358,9 +372,15 @@ class Store:
                 and not origin
             ):
                 raise ValueError("Identical document requires an origin")
+            if quotes is not None and (
+                not quotes or any(not q.strip() or body.count(q) != 1 for q in quotes)
+            ):
+                raise ValueError("Proposals must match unambiguous verbatim evidence")
             candidates = [
                 claim(uid(), line[:45], line, None, [[span(src, line)]], "PENDING")
-                for line in dict.fromkeys(line.strip() for line in body.splitlines())
+                for line in dict.fromkeys(
+                    line.strip() for line in (quotes or body.splitlines())
+                )
                 if normalize(line)
             ]
             if not candidates or len(candidates) > 50:
@@ -374,7 +394,9 @@ class Store:
             for c in candidates:
                 self.put("claim", c["id"], c)
             self.refresh(graph)
-            self.record("Document staged", source_id=src["id"])
+            self.record(
+                "Document staged", source_id=src["id"], candidates=len(candidates)
+            )
             return src["id"]
 
     def review(self, key, approve):

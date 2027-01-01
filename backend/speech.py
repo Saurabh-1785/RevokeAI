@@ -6,6 +6,7 @@ import threading
 import wave
 from functools import lru_cache
 from pathlib import Path
+
 import espeakng_loader
 
 _lock = threading.Lock()

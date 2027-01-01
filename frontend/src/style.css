@@ -1255,3 +1255,51 @@ dialog p {
     justify-content: start;
   }
 }
+
+.scrollControls {
+  display: none;
+}
+@media (max-width: 650px) {
+  .scrollControls {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 15px;
+    border-bottom: 1px solid var(--line);
+  }
+  .scrollControls button {
+    font-size: 12px;
+  }
+  .graph {
+    min-width: calc(158.73% - 16.5px);
+  }
+  .node {
+    padding-inline: 5px;
+  }
+  .graphScroll {
+    scrollbar-width: thin;
+  }
+  .chat textarea {
+    min-height: 100px;
+  }
+}
+
+@media (max-width: 450px) {
+  .graph .node span {
+    white-space: normal;
+    line-height: 1.15;
+    max-height: 30px;
+  }
+  .graph .node svg {
+    width: 13px;
+  }
+  .graph .node {
+    font-size: 10.5px;
+    gap: 4px;
+  }
+  .graph .colheads {
+    font-size: 9px;
+  }
+  .graph .colheads small {
+    padding: 1px 3px;
+  }
+}

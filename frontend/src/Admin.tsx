@@ -1,4 +1,4 @@
-import { useState, useEffect, type ReactNode } from "react";
+import { useRef, useState, useEffect, type ReactNode } from "react";
 import {
   Globe2,
   LockKeyhole,
@@ -17,19 +17,13 @@ import {
   Headphones,
   MessageSquareText,
   CheckCircle2,
-  CircleSlash,
   GitBranch,
   History,
   Activity,
-  ChevronRight,
   Play,
   BookOpen,
-  FileStack,
-  Check,
   Upload,
   ArrowRight,
-  Database,
-  Timer,
   ShieldAlert,
 } from "lucide-react";
 import {
@@ -45,7 +39,7 @@ import {
   type Report,
   type Bench,
 } from "./api";
-import { Cards, Heading, Modal, Status } from "./main";
+import { Cards, Heading, Modal, Status } from "./Common";
 import { PlayButton } from "./Workspace";
 
 const blocked = (s: string) =>
@@ -91,6 +85,7 @@ function MapView({
 }) {
   const [scope, set] = useState<Scope>("PUBLIC"),
     [node, select] = useState("");
+  const scroller = useRef<HTMLDivElement>(null);
   const view = d.views[scope],
     impact = d.events[0].views?.[scope];
   const sources = Object.values(d.sources),
@@ -152,7 +147,23 @@ function MapView({
           </button>
         )}
       </div>
-      <div className="graphScroll">
+      <div className="scrollControls">
+        <button
+          className="link"
+          onClick={() => scroller.current?.scrollTo({ left: 0 })}
+        >
+          ← Sources
+        </button>
+        <button
+          className="link"
+          onClick={() =>
+            scroller.current?.scrollTo({ left: scroller.current.scrollWidth })
+          }
+        >
+          Artifacts →
+        </button>
+      </div>
+      <div className="graphScroll" ref={scroller}>
         <div className="graph">
           <div className="colheads">
             {["Sources", "Claims", "Artifacts"].map((n, i) => (
@@ -428,7 +439,7 @@ function Benchmark({
             </div>
             <div className="pad">
               <p>
-                {b.machine} · {b.events} events per size · 0 model calls
+                {b.machine} · {b.events} events per size · {b.calls} model calls
               </p>
               {b.rows.map((r) => (
                 <div className="measurement" key={r.size}>
@@ -457,7 +468,8 @@ function Benchmark({
                   ))}
                   <small>
                     {r.nodes} / {r.total_nodes} nodes visited · {r.supports}{" "}
-                    supports · {r.changed} changed claims (medians)
+                    supports · {r.changed} changed claims (medians) ·{" "}
+                    {r.false_approvals} false approvals
                   </small>
                 </div>
               ))}
@@ -481,16 +493,34 @@ function Benchmark({
   );
 }
 function Import({
+  enabled,
   d,
   submit,
 }: {
   d: Data;
+  enabled: boolean;
   submit: (url: string, body: unknown) => void;
 }) {
   const [title, setTitle] = useState(""),
     [body, setBody] = useState(""),
     [origin, setOrigin] = useState(""),
     [err, error] = useState("");
+  const [quotes, suggest] = useState<string[] | null>(null),
+    [waiting, wait] = useState(false);
+  useEffect(() => suggest(null), [body]);
+  const extract = async () => {
+    error("");
+    wait(true);
+    try {
+      suggest(
+        (await api<{ quotes: string[] }>("admin/suggestions", { body })).quotes,
+      );
+    } catch (e) {
+      error(e instanceof Error ? e.message : "Model unavailable");
+    } finally {
+      wait(false);
+    }
+  };
   return (
     <form
       onSubmit={(e) => {
@@ -498,6 +528,7 @@ function Import({
         submit("sources", {
           title,
           body,
+          quotes,
           independent: origin === "independent",
           origin: origin === "independent" ? null : origin,
         });
@@ -510,6 +541,7 @@ function Import({
       <label>
         TXT, Markdown or JSON
         <input
+          disabled={waiting}
           type="file"
           accept=".txt,.md,.json"
           onChange={async (e) => {
@@ -548,6 +580,7 @@ function Import({
         Evidence
         <textarea
           required
+          disabled={waiting}
           rows={5}
           maxLength={16000}
           value={body}
@@ -572,7 +605,33 @@ function Import({
           ))}
         </select>
       </label>
-      <button className="primary wide">Stage document</button>
+      {enabled && (
+        <>
+          <p>
+            Optional extraction sends only this synthetic document to the
+            configured model. Suggestions stay pending until reviewed.
+          </p>
+          {quotes ? (
+            <>
+              <p>{quotes.length} verified text spans selected</p>
+              <button type="button" onClick={() => suggest(null)}>
+                Use lines instead
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              disabled={!body.trim() || waiting}
+              onClick={extract}
+            >
+              {waiting ? "Extracting…" : "Send for extraction"}
+            </button>
+          )}
+        </>
+      )}
+      <button disabled={waiting} className="primary wide">
+        Stage document
+      </button>
     </form>
   );
 }
@@ -619,8 +678,7 @@ export function Admin({
   const d = data,
     audit = d.audit,
     src = d.sources[selected || d.interview],
-    active = src.policy[scope],
-    last = d.events[0];
+    active = src.policy[scope];
   const request = (
     url: string,
     body: unknown = {},
@@ -964,7 +1022,7 @@ export function Admin({
       )}
       {modal === "import" && (
         <Modal title="Import evidence" close={close}>
-          <Import d={d} submit={request} />
+          <Import enabled={me.mode === "Live enabled"} d={d} submit={request} />
         </Modal>
       )}
       {modal === "preview" && preview && (
@@ -975,7 +1033,7 @@ export function Admin({
           </h3>
           <p>
             Dry run at epoch {preview.trace.base} · {preview.trace.cache} cached
-            answers would clear
+            {preview.trace.cache === 1 ? "answer" : "answers"} would clear
           </p>
           {scopes.map((s) => {
             const r = preview.trace.views[s];

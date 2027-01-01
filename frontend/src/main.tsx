@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, type ReactNode } from "react";
+import { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
   LayoutDashboard,
@@ -22,11 +22,6 @@ import {
   Database,
   LockKeyhole,
   ScanLine,
-  Eye,
-  RefreshCcw,
-  ChevronDown,
-  Check,
-  Plus,
   type LucideIcon,
 } from "lucide-react";
 import "@fontsource-variable/inter";
@@ -158,80 +153,6 @@ function Login({
     </main>
   );
 }
-export function Status({
-  children,
-  tone = "green",
-}: {
-  children: ReactNode;
-  tone?: string;
-}) {
-  return <span className={"status " + tone}>{children}</span>;
-}
-export function Heading({
-  title,
-  sub,
-  children,
-}: {
-  title: string;
-  sub: string;
-  children?: ReactNode;
-}) {
-  return (
-    <div className="heading">
-      <div>
-        <h1>{title}</h1>
-        <p>{sub}</p>
-      </div>
-      <div className="actions">{children}</div>
-    </div>
-  );
-}
-export function Modal({
-  title,
-  children,
-  close,
-}: {
-  title: string;
-  children: ReactNode;
-  close: () => void;
-}) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    ref.current?.showModal();
-  }, []);
-  return (
-    <dialog ref={ref} onCancel={close}>
-      <div className="panelHead">
-        <h2>{title}</h2>
-        <button aria-label="Close" onClick={close} className="plain">
-          <X />
-        </button>
-      </div>
-      <div className="pad">{children}</div>
-    </dialog>
-  );
-}
-export function Cards({
-  items,
-}: {
-  items: [LucideIcon, string, string | number, string][];
-}) {
-  return (
-    <div className="metrics">
-      {items.map(([Icon, name, value, tone]) => (
-        <section className="panel stat" key={name}>
-          <div className={"badgeIcon " + tone}>
-            <Icon />
-          </div>
-          <div>
-            <small>{name}</small>
-            <strong>{value}</strong>
-          </div>
-        </section>
-      ))}
-    </div>
-  );
-}
 function App() {
   const [me, setMe] = useState<Me>(),
     [page, go] = useState("Overview"),
@@ -255,26 +176,33 @@ function App() {
       setFailure("");
     }
     if (m.role !== old?.role || m.epoch !== old?.epoch) {
-      window.speechSynthesis?.cancel();
       setMe(m);
       previous.current = m;
     }
   };
   useEffect(() => {
     let mounted = true;
-    const poll = () =>
-      api<Me>("auth/me")
-        .then((m) => {
-          if (
-            mounted &&
-            (!previous.current || m.epoch >= previous.current.epoch)
-          )
-            start(m);
-        })
-        .catch(() => {
-          window.speechSynthesis?.cancel();
+    let pending = false;
+    const poll = async () => {
+      if (pending) return;
+      pending = true;
+      const snapshot = previous.current;
+      try {
+        const m = await api<Me>("auth/me");
+        if (mounted && snapshot === previous.current) {
+          setFailure((f) => (f === "Connection lost. Retrying…" ? "" : f));
+          start(m);
+        }
+      } catch {
+        if (mounted && snapshot === previous.current) {
+          previous.current = undefined;
+          setMe(undefined);
           setFailure("Connection lost. Retrying…");
-        });
+        }
+      } finally {
+        pending = false;
+      }
+    };
     poll();
     const id = setInterval(poll, 1200);
     window.addEventListener("pageshow", poll);

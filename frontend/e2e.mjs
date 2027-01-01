@@ -16,6 +16,7 @@ const click = async (p, name) => button(p, name).click();
 async function shot(p, name) {
   await p.evaluate(() => document.fonts.ready);
   await p.mouse.move(1, 1);
+  if (await button(p, "Dismiss").isVisible()) await click(p, "Dismiss");
   await p.waitForTimeout(200);
   const size = await p.evaluate(() => [
     document.documentElement.scrollWidth,
@@ -28,7 +29,10 @@ async function shot(p, name) {
 let capture = false;
 const pending = [];
 async function login(role, password, width = 1440) {
-  const ctx = await browser.newContext({ viewport: { width, height: 960 } });
+  const ctx = await browser.newContext({
+    baseURL: base,
+    viewport: { width, height: 960 },
+  });
   const p = await ctx.newPage();
   p.setDefaultTimeout(8000);
   p.on("pageerror", (e) => errors.push(e.message));
@@ -100,6 +104,19 @@ try {
   await epoch(a, 2);
   await epoch(v, 2);
   capture = true;
+  for (const path of ["/api/public/sources", "/api/artifacts"]) {
+    const response = await v.request.get(path);
+    assert(response.ok());
+    const text = await response.text();
+    noLeak(text);
+    assert.doesNotMatch(text, /ribbon|cinta/i);
+    payloads.push(text);
+  }
+  assert.equal((await v.request.get("/api/admin/graph")).status(), 403);
+  assert.equal(
+    (await v.request.get("/api/artifacts?purpose=research")).status(),
+    403,
+  );
   await v.getByText("Schedule card").waitFor();
   assert.equal(await button(v, "Stop").count(), 0);
   assert.equal((await v.request.get(audioRes.url())).status(), 404);
@@ -142,6 +159,8 @@ try {
   await click(a, "Artifacts");
   await a.getByText("BLOCKED").first().waitFor();
   await shot(a, "artifacts");
+  await click(a, "Rebuild public set");
+  await a.getByText("Public artifacts regenerated").waitFor();
   await click(a, "Overview");
   await click(a, "Add newspaper");
   await click(a, "Apply change");
@@ -172,27 +191,36 @@ try {
   await shot(a, "benchmark");
   await click(a, "Sources");
   await click(a, "Import document");
-  await a
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "puffins.json",
-      mimeType: "application/json",
-      buffer: Buffer.from('["Puffins nest nearby."]'),
-    });
+  await a.locator("input[type=file]").setInputFiles({
+    name: "puffins.json",
+    mimeType: "application/json",
+    buffer: Buffer.from('["Puffins nest nearby."]'),
+  });
   await a.getByLabel("Provenance").selectOption("independent");
   await click(a, "Stage document");
   await click(a, "Verify & approve");
   await epoch(a, 5);
   await click(a, "Overview");
+  await click(a, "Preview grant");
+  await a
+    .getByRole("dialog")
+    .getByText("Grant access", { exact: false })
+    .waitFor();
+  await click(a, "Cancel");
   await click(a, "Reset demo");
   await click(a, "Confirm reset");
   await epoch(a, 6);
+  await a.locator(".map").waitFor();
+  await a.setViewportSize({ width: 1280, height: 800 });
+  await shot(a, "laptop");
   await a.setViewportSize({ width: 390, height: 844 });
   await a.locator(".map").waitFor();
   await shot(a, "mobile-overview");
   await click(a, "Navigation");
   await click(a, "Claim graph");
   await a.locator(".map").waitFor();
+  await click(a, "Artifacts →");
+  assert(await a.locator(".graphScroll").evaluate((el) => el.scrollLeft > 100));
   await shot(a, "mobile-graph");
   await v.setViewportSize({ width: 375, height: 812 });
   await epoch(v, 6);
@@ -217,9 +245,6 @@ try {
   console.log(result);
 } catch (e) {
   console.error(errors);
-  for (const ctx of browser.contexts())
-    for (const p of ctx.pages())
-      console.error((await p.locator("body").innerText()).slice(0, 680));
   throw e;
 } finally {
   await browser.close();

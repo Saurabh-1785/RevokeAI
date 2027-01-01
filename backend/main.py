@@ -6,9 +6,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
-from fastapi.responses import Response
-from .speech import render
+from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 from pydantic import BaseModel, ConfigDict, Field
@@ -18,6 +16,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from .answers import Answers, artifact_payload, authorize
 from .audit import run_audit
 from .graph import PUBLIC, A, C
+from .speech import render
 from .store import Conflict, Store
 
 
@@ -51,11 +50,16 @@ class Epoch(Input):
     expected_epoch: int
 
 
+class Proposal(Input):
+    body: str = Field(min_length=1, max_length=16000)
+
+
 class Upload(Input):
     title: str = Field(min_length=1, max_length=80)
     body: str = Field(min_length=1, max_length=16000)
     origin: str | None = None
     independent: bool = False
+    quotes: list[str] | None = Field(default=None, max_length=50)
 
 
 class Review(Input):
@@ -160,7 +164,8 @@ def create_app(path=None, provider=None):
             if (
                 req.method == "POST"
                 and req.url.path != "/api/chat"
-                and "benchmark" not in req.url.path
+                and req.url.path
+                not in ("/api/admin/benchmark/run", "/api/admin/suggestions")
             ):
                 async with release:
                     await run()
@@ -246,10 +251,15 @@ def create_app(path=None, provider=None):
 
     @app.get("/api/public/sources")
     async def sources(role=Depends(user)):
+        # Only approved root evidence is discoverable, even after a document grant.
+        visible = store.views[PUBLIC]
+        roots = {r for k in store.graph.claims for r in visible[k]["roots"]}
         return [
             dict(id=k, title=s["title"])
             for k, s in store.graph.sources.items()
-            if store.views[PUBLIC][k]["stamp"] and not s["origin"]
+            if visible[k]["stamp"]
+            and not s["origin"]
+            and (k in roots or s["kind"] != "DOCUMENT")
         ]
 
     @app.post("/api/chat")
@@ -303,6 +313,12 @@ def create_app(path=None, provider=None):
 
     admin = APIRouter(prefix="/api/admin", dependencies=[Depends(manager)])
 
+    def inventory_artifacts():
+        return [
+            {**a, "body": a["body"] if store.current(a) else ""}
+            for a in store.artifacts.values()
+        ]
+
     @admin.get("/graph")
     async def graph():
         return dict(
@@ -310,7 +326,7 @@ def create_app(path=None, provider=None):
             sources=store.graph.sources,
             claims=store.graph.claims,
             views=store.views,
-            artifacts=list(store.artifacts.values()),
+            artifacts=inventory_artifacts(),
             events=store.events(),
             interview=A,
             newspaper=C,
@@ -328,7 +344,7 @@ def create_app(path=None, provider=None):
 
     @admin.get("/artifacts")
     async def archive():
-        return list(store.artifacts.values())
+        return inventory_artifacts()
 
     @admin.post("/consent/preview")
     async def preview(item: Change):
@@ -364,11 +380,37 @@ def create_app(path=None, provider=None):
         request.state.epoch = store.epoch
         return info("admin")
 
+    @admin.post("/suggestions")
+    async def suggest(item: Proposal):
+        model = answers.provider
+        if not model.enabled:
+            raise HTTPException(400, "Model unavailable. Use line review.")
+        try:
+            quotes, tokens = await run_in_threadpool(model.extract_claims, item.body)
+            if (
+                not isinstance(quotes, list)
+                or not 1 <= len(quotes) <= 50
+                or any(
+                    not isinstance(q, str) or not q.strip() or item.body.count(q) != 1
+                    for q in quotes
+                )
+            ):
+                raise ValueError
+            return {
+                "quotes": list(dict.fromkeys(quotes)),
+                "model_calls": 1,
+                "tokens": tokens if type(tokens) is int and tokens >= 0 else None,
+            }
+        except Exception:
+            raise HTTPException(
+                502, "No verified suggestions. Use line review."
+            ) from None
+
     @admin.post("/sources")
     async def ingest(request: Request, item: Upload):
         if bool(item.origin) == item.independent:
             raise ValueError
-        key = store.ingest(item.title, item.body, item.origin)
+        key = store.ingest(item.title, item.body, item.origin, item.quotes)
         request.state.epoch = store.epoch
         return {"id": key}
 

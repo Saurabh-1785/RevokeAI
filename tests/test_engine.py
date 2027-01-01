@@ -101,3 +101,72 @@ def test_roles_cache():
     s.change(A, PUBLIC, False, 1)
     result = ask("visitor", "a", "ferry")[0]
     assert not result["cached"] and result["authorized_citations"][0]["id"] == B
+
+
+def test_repeated_conflict_discards_replies():
+    store = Store(":memory:")
+
+    class Conflicting:
+        model = "stub"
+        enabled = True
+
+        def compose_answer(self, context):
+            store.change(C, PUBLIC, store.epoch == 1, store.epoch)
+            return list(context), 12
+
+    with pytest.raises(Conflict):
+        Answers(store, Conflicting()).ask("visitor", "session", "Ferry and ribbons?")
+    assert store.epoch == 3
+    assert not store.db.execute("SELECT * FROM cache").fetchone()
+
+
+def test_other_scope_and_origin_chain():
+    s = Store(":memory:")
+    key = s.ingest("Second copy", "Signal flags fluttered.", D)
+    id = next(k for k, c in s.graph.claims.items() if c["review"] == "PENDING")
+    s.review(id, True)
+    s.change(key, PUBLIC, True, s.epoch)
+    assert s.views[PUBLIC][id]["roots"] == [A]
+    s.change(A, PUBLIC, False, s.epoch)
+    assert not s.views[PUBLIC][id]["stamp"]
+    s.change(A, PRIVATE, False, s.epoch)
+    assert not any(s.current(a) and a["scope"] == PRIVATE for a in s.artifacts.values())
+    s.change(A, PUBLIC, True, s.epoch)
+    s.rebuild()
+    assert (
+        len(
+            [
+                a
+                for a in s.artifacts.values()
+                if s.current(a) and a["kind"] == "Transcript"
+            ]
+        )
+        == 1
+    )
+
+
+def test_stale_cache_stamp():
+    import json
+
+    s = Store(":memory:")
+    service = Answers(s)
+    service.ask("visitor", "sample", "ferry")
+    key, data = s.db.execute("SELECT key,data FROM cache").fetchone()
+    payload, proofs = json.loads(data)
+    proofs[TIME]["stamp"] = "wrong"
+    payload["answer"] = "stale"
+    s.db.execute(
+        "UPDATE cache SET data=? WHERE key=?", (json.dumps([payload, proofs]), key)
+    )
+    result, _ = service.ask("visitor", "sample", "ferry")
+    assert not result["cached"] and "06:00" in result["answer"]
+
+
+def test_generated_graph():
+    from backend.benchmark import benchmark
+
+    bench = benchmark(seed=42, events=12, sizes=(100, 500))
+    assert all(
+        not row["mismatches"] and not row["false_approvals"] for row in bench["rows"]
+    )
+    assert bench["document"] == {"naive": 0, "grounded": 1}

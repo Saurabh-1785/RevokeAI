@@ -1,6 +1,5 @@
 import { useEffect, useState, useRef } from "react";
 import {
-  BookOpen,
   Headphones,
   FileText,
   Globe2,
@@ -15,7 +14,7 @@ import {
   Landmark,
 } from "lucide-react";
 import { api, type Work, type Me, type Artifact, type Answer } from "./api";
-import { Heading, Status } from "./main";
+import { Heading, Status } from "./Common";
 
 type Document = Artifact & Answer;
 export function PlayButton({ id, work }: { id: string; work: Work }) {
@@ -41,7 +40,7 @@ export function PlayButton({ id, work }: { id: string; work: Work }) {
   return (
     <button
       onClick={() => {
-        if (playing) {
+        if (ref.current) {
           stop();
           return;
         }
