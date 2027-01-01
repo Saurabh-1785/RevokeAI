@@ -5,6 +5,7 @@ export type Source = {
   kind: string;
   body: string;
   origin: string | null;
+  warnings?: string[];
   policy: Record<Scope, boolean>;
 };
 export type Proof = { valid: string[]; roots: string[]; stamp: string };
@@ -41,9 +42,13 @@ export type Impact = {
 };
 export type Trace = {
   base: number;
+  edition: number;
   source_id: string;
   views: Partial<Record<Scope, Impact>>;
   cache: number;
+  cache_total?: number;
+  cache_preserved?: number;
+  audit_ran?: boolean;
   allowed: boolean;
   epoch: number;
   at: string;
@@ -81,7 +86,9 @@ export type Bench = {
   rows: {
     size: number;
     incremental_ms: number;
+    incremental_p95: number;
     full_ms: number;
+    full_p95: number;
     nodes: number;
     total_nodes: number;
     mismatches: number;
@@ -89,10 +96,18 @@ export type Bench = {
     supports: number;
     changed: number;
   }[];
+  commits?: {
+    stage: string;
+    ms: number;
+    cache_cleared: number;
+    cache_total: number;
+    cache_preserved: number;
+  }[];
   document: { naive: number; grounded: number };
 };
 export type Data = {
   epoch: number;
+  edition: number;
   sources: Record<string, Source>;
   claims: Record<string, Claim>;
   views: Record<Scope, Record<string, Proof>>;
@@ -103,16 +118,24 @@ export type Data = {
   audit: Report | null;
   benchmark: Bench | null;
 };
-export type Me = { role: string | null; mode: string; epoch: number };
+export type Me = {
+  role: string | null;
+  mode: string;
+  epoch: number;
+  edition: number;
+};
 export type Answer = {
   answer: string;
   authorized_citations: { id: string; title: string }[];
   answer_status: string;
   policy_epoch: number;
   mode: string;
+  route?: string;
   latency_ms: number;
   cached: boolean;
   model_calls: number;
+  reported_tokens: number | null;
+  scope: Scope;
 };
 export type Work = (
   job: () => Promise<void>,

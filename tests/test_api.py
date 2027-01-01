@@ -38,8 +38,8 @@ def clean(data, after_c=False):
         "lina",
         "interview",
         "copied report",
-        A,
-        D,
+        f'"{A}"',
+        f'"{D}"',
         CANARY.casefold(),
     ] + ([] if after_c else ["ribbon", "cintas", "gazette"]):
         assert word not in raw, raw

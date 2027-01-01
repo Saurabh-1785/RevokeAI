@@ -31,6 +31,10 @@ class Conflict(Exception):
     pass
 
 
+class OriginMismatch(ValueError):
+    pass
+
+
 def uid():
     return uuid.uuid4().hex[:16]
 
@@ -77,6 +81,7 @@ class Store:
 
     def load(self):
         self.epoch = self.get("meta", "epoch")
+        self.edition = self.get("meta", "edition") or 0
         self.graph = Graph(self.all("source"), self.all("claim"))
         self.views = {
             s: {
@@ -87,6 +92,9 @@ class Store:
             }
             for s in SCOPES
         }
+        # Refuse to serve an inconsistent persisted projection after a restart.
+        if any(self.views[s] != self.graph.project(s)[0] for s in SCOPES):
+            raise ValueError("Archive projections do not match the evidence")
         self.artifacts = self.all("artifact")
         self.index_artifacts()
 
@@ -143,6 +151,7 @@ class Store:
     def reset(self):
         with self.transaction():
             self.epoch += 1
+            self.edition = 0
             self.db.execute("DELETE FROM records WHERE kind!='benchmark'")
             self.db.execute("DELETE FROM events")
             self.db.execute("DELETE FROM visibility")
@@ -185,6 +194,8 @@ class Store:
             raise ValueError("No eligible content")
         proofs = {k: view[k] for k in ids}
         if kind == "Schedule card":
+            if not view[B]["stamp"]:
+                raise ValueError("No eligible content")
             proofs = {
                 TIME: dict(stamp=view[B]["stamp"], roots=[B], valid=[TIME + "-1"])
             }
@@ -218,14 +229,34 @@ class Store:
 
     def current(self, a):
         view = self.views[a["scope"]]
-        return a["status"] == "VALID" and all(
-            p["stamp"]
-            and p["stamp"] == view[B if a["kind"] == "Schedule card" else k]["stamp"]
-            for k, p in a["proofs"].items()
-        )
+        if a["status"] != "VALID" or not a["proofs"]:
+            return False
+        schedule = a["kind"] == "Schedule card"
+        if schedule and list(a["proofs"]) != [TIME]:
+            return False
+        field = "es" if a["kind"] in ("Spanish caption", "Audio tour") else "text"
+        parts = []
+        for k, proof in a["proofs"].items():
+            live = view.get(B if schedule else k)
+            if (
+                not live
+                or not live["stamp"]
+                or live["stamp"] != proof.get("stamp")
+                or live["roots"] != proof.get("roots")
+                or k not in self.graph.claims
+                or not self.graph.claims[k][field]
+            ):
+                return False
+            parts.append(self.graph.claims[k][field])
+        if a["kind"] == "Research notes":
+            if a["scope"] != PRIVATE:
+                return False
+            parts.append("Private accession mark " + CANARY)
+        return a["body"] == " ".join(parts)
 
     def rebuild(self):
         with self.transaction():
+            before = len(self.artifacts)
             ids = [TIME, PRESENCE, WHY]
             if not any(self.views[PUBLIC][k]["stamp"] for k in ids):
                 raise ValueError("No eligible content")
@@ -257,9 +288,22 @@ class Store:
                     None,
                 )
                 item = existing or self.generate(kind, PUBLIC, ids, previous)
+                if not existing:
+                    for old in list(self.artifacts.values()):
+                        if (
+                            old["id"] != item["id"]
+                            and old["scope"] == PUBLIC
+                            and old["kind"] == kind
+                            and old["status"] == "VALID"
+                        ):
+                            old["status"] = "STALE"
+                            self.put("artifact", old["id"], old)
                 if kind == "Spanish caption":
                     result = item
                 previous = "Exhibit caption" if kind == "Audio tour" else kind
+            if len(self.artifacts) != before:
+                self.edition += 1
+                self.put("meta", "edition", self.edition)
             return result
 
     def impact(self, source_id, scope, allowed):
@@ -308,32 +352,63 @@ class Store:
                 groups["restored"].append(k)
         return delta, dict(**groups, artifacts=affected, changes=changes, **stats)
 
-    def change(self, key, scope, allowed, expected=None, stage=False):
+    def stale_cache_keys(self, updates, allowed_map):
+        """A grant may fill an omitted caption clause or change lexical ranking."""
+        stale = []
+        rows = self.db.execute("SELECT key,scope,data FROM cache").fetchall()
+        for key, scope, raw in rows:
+            if scope not in updates:
+                continue
+            delta = updates[scope]
+            view = self.views[scope]
+            payload, proofs = json.loads(raw)
+            if (
+                not proofs
+                or any(
+                    not p.get("stamp")
+                    or delta.get(k, view.get(k, {})).get("stamp") != p["stamp"]
+                    for k, p in proofs.items()
+                )
+                or (allowed_map[scope] and payload.get("refresh_on_grant", True))
+            ):
+                stale.append(key)
+        return stale, len(rows)
+
+    def change(
+        self, key, scope, allowed, expected=None, stage=False, expected_edition=None
+    ):
         with self.lock:
             start = time.perf_counter()
             if expected is not None and expected != self.epoch:
                 raise Conflict
-            if key not in self.graph.sources or (stage and key != C):
+            if expected_edition is not None and expected_edition != self.edition:
+                raise Conflict
+            if key not in self.graph.sources or (stage and (key != C or not allowed)):
                 raise ValueError("Unknown scenario")
             src = self.graph.sources[key]
             scopes = SCOPES if stage else [scope]
             updates = {}
             report = {}
+            allowed_map = {}
             for s in SCOPES:
                 if s in scopes and src["policy"][s] != allowed:
                     updates[s], report[s] = self.impact(key, s, allowed)
-            cache_count = (
-                self.db.execute("SELECT count(*) FROM cache").fetchone()[0]
+                    allowed_map[s] = allowed
+            stale_keys, cache_total = (
+                self.stale_cache_keys(updates, allowed_map)
                 if updates
-                else 0
+                else ([], self.db.execute("SELECT count(*) FROM cache").fetchone()[0])
             )
             trace = dict(
                 base=self.epoch,
+                edition=self.edition,
                 source_id=key,
                 allowed=allowed,
                 prior=src["policy"].copy(),
                 views=report,
-                cache=cache_count,
+                cache=len(stale_keys),
+                cache_total=cache_total,
+                cache_preserved=cache_total - len(stale_keys),
             )
             if expected is None or not updates:
                 return trace
@@ -349,7 +424,10 @@ class Store:
                         a["status"] = status
                         self.put("artifact", id, a)
                 self.put("source", key, src)
-                self.db.execute("DELETE FROM cache")
+                if stale_keys:
+                    self.db.executemany(
+                        "DELETE FROM cache WHERE key=?", ((k,) for k in stale_keys)
+                    )
                 trace.update(
                     epoch=self.epoch, ms=round((time.perf_counter() - start) * 1000, 3)
                 )
@@ -361,30 +439,103 @@ class Store:
                 )
             return trace
 
+    def overlap_warnings(self, body, origin):
+        if origin is not None:
+            return []
+        incoming_tokens = set(normalize(body).split())
+        incoming_sentences = {
+            normalize(s) for s in body.replace("!", ".").replace("?", ".").split(".")
+        }
+        incoming_sentences.discard("")
+        warnings = []
+        for s in self.graph.sources.values():
+            existing_tokens = set(normalize(s["body"]).split())
+            existing_sentences = {
+                normalize(x)
+                for x in s["body"].replace("!", ".").replace("?", ".").split(".")
+            }
+            existing_sentences.discard("")
+            shared_sentences = incoming_sentences & existing_sentences
+            jaccard = (
+                len(incoming_tokens & existing_tokens)
+                / len(incoming_tokens | existing_tokens)
+                if incoming_tokens and existing_tokens
+                else 0
+            )
+            if shared_sentences or jaccard >= 0.6:
+                warnings.append(
+                    f"Overlaps existing source '{s['title']}' — verify independence before approving."
+                )
+        return warnings
+
+    def check_origin(self, body, origin, exclude=None):
+        """A matching document must actually be in the proposed ancestry."""
+        ancestors = set()
+        parent = origin
+        while parent is not None:
+            if parent not in self.graph.sources:
+                raise ValueError("Unknown origin")
+            ancestors.add(parent)
+            parent = self.graph.sources[parent]["origin"]
+        normalized = normalize(body)
+        matches = {
+            k
+            for k, s in self.graph.sources.items()
+            if k != exclude and normalize(s["body"]) == normalized
+        }
+        if matches and matches.isdisjoint(ancestors):
+            raise OriginMismatch("Identical document requires its matching origin")
+
     def ingest(self, title, body, origin, quotes=None):
         with self.transaction():
             src = source(uid(), title, body, origin=origin, enabled=False)
-            if (
-                any(
-                    normalize(s["body"]) == normalize(body)
-                    for s in self.graph.sources.values()
-                )
-                and not origin
-            ):
-                raise ValueError("Identical document requires an origin")
-            if quotes is not None and (
-                not quotes or any(not q.strip() or body.count(q) != 1 for q in quotes)
-            ):
-                raise ValueError("Proposals must match unambiguous verbatim evidence")
+            self.check_origin(body, origin)
+            if quotes is not None:
+                if not quotes or any(
+                    not q.strip()
+                    or body.find(q.strip()) < 0
+                    or body.find(q.strip()) != body.rfind(q.strip())
+                    for q in quotes
+                ):
+                    raise ValueError(
+                        "Proposals must match unambiguous verbatim evidence"
+                    )
+                lines = [
+                    (line.strip(), span(src, line.strip()))
+                    for line in dict.fromkeys(q.strip() for q in quotes)
+                    if normalize(line)
+                ]
+            else:
+                lines = []
+                seen = set()
+                cursor = 0
+                for raw in body.splitlines(keepends=True):
+                    stripped = raw.strip()
+                    if normalize(stripped) and stripped not in seen:
+                        seen.add(stripped)
+                        lead = raw.index(stripped)
+                        start = cursor + lead
+                        lines.append(
+                            (
+                                stripped,
+                                dict(
+                                    id=src["id"],
+                                    start=start,
+                                    end=start + len(stripped),
+                                    quote=stripped,
+                                    version=src["version"],
+                                ),
+                            )
+                        )
+                    cursor += len(raw)
             candidates = [
-                claim(uid(), line[:45], line, None, [[span(src, line)]], "PENDING")
-                for line in dict.fromkeys(
-                    line.strip() for line in (quotes or body.splitlines())
-                )
-                if normalize(line)
+                claim(uid(), line[:45], line, None, [[sp]], "PENDING")
+                for line, sp in lines
             ]
             if not candidates or len(candidates) > 50:
                 raise ValueError("Provide 1–50 nonempty lines")
+            warnings = self.overlap_warnings(body, origin)
+            src["warnings"] = warnings
             graph = Graph(
                 {**self.graph.sources, src["id"]: src},
                 {**self.graph.claims, **{c["id"]: c for c in candidates}},
@@ -397,7 +548,7 @@ class Store:
             self.record(
                 "Document staged", source_id=src["id"], candidates=len(candidates)
             )
-            return src["id"]
+            return src["id"], warnings
 
     def review(self, key, approve):
         with self.transaction():
@@ -407,6 +558,11 @@ class Store:
             ):
                 raise ValueError("No pending claim")
             c = deepcopy(self.graph.claims[key])
+            if approve:
+                # A complete record copied into one segment of a mixed import
+                # still needs its origin. Other segments can be approved alone.
+                src = self.graph.sources[c["supports"][0]["members"][0]["id"]]
+                self.check_origin(c["text"], src["origin"], exclude=src["id"])
             c["review"] = "APPROVED" if approve else "REJECTED"
             c["version"] += 1
             c["supports"][0]["verified"] = approve

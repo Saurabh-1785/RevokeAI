@@ -175,7 +175,11 @@ function App() {
       setNotice("");
       setFailure("");
     }
-    if (m.role !== old?.role || m.epoch !== old?.epoch) {
+    if (
+      m.role !== old?.role ||
+      m.epoch !== old?.epoch ||
+      m.edition !== old?.edition
+    ) {
       setMe(m);
       previous.current = m;
     }
@@ -342,7 +346,9 @@ function App() {
             <strong>{page}</strong>
           </div>
           <div className="spacer" />
-          <span className="mode">
+          <span
+            className={"mode" + (me.mode === "Live enabled" ? " live" : "")}
+          >
             <i />
             {me.mode}
           </span>

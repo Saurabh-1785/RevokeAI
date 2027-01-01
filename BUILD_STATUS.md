@@ -1,30 +1,51 @@
-# RevokeAI build log
+# RevokeAI build status
 
-- Read the implementation brief in full. Initial repository contained only the brief. No inference credentials detected. Targeting offline, single-worker FastAPI + SQLite, bundled React client and optional server-side model.
-- **Complete for the mandatory local demo gates.** The final loopback service returned healthy at http://127.0.0.1:8000/ with no active session, epoch 1 and Offline mode. Restart with `bash scripts/start.sh`. See [README](README.md) for credentials and [DEMO](DEMO.md) for rehearsal steps.
-- [Verification output](results/clean-check.txt) · [Browser run](results/browser.json) · [Screenshots](results/screenshots/) · [Benchmark](results/BENCHMARK.md)
+**Release verified on 1 January 2027 UTC for the local offline demo.** The [final audit](FINAL_AUDIT.md) supersedes earlier counts. Follow the [timed script](DEMO.md) and [technical Q&A](JUDGES_QA.md). The [README](README.md) contains credentials and endpoint details.
 
-## Final checks · 2027-01-01 UTC
+## Reproduce the release
 
-| Gate | Evidence |
+From the repository root use `bash scripts/start.sh` and open http://127.0.0.1:8000/. The initial launch needs package registry access. During this audit an existing listener occupied port 8000. It was left undisturbed. The new release was launched on http://127.0.0.1:8131/ using a separate `museum-release.sqlite`. Health returned ok, the root served the production bundle, and the unsigned session reported Offline at epoch 1, edition 0.
+
+For a restart on the alternate port with dependencies and the bundle already installed, stop that instance first and run the following.
+
+```bash
+REVOKE_DB=museum-release.sqlite REVOKE_MODEL_KEY='' REVOKE_CHAT_URL='' .venv/bin/python -m uvicorn backend.main:create_app --factory --host 127.0.0.1 --port 8131 --workers 1 --no-access-log
+```
+
+Keep one worker per database. Demo reset clears imported material and starts a new epoch. The original `museum.sqlite` was left intact.
+
+## Verification record
+
+The machine ran Linux x86-64 on WSL2, CPython 3.14.8, Node 26.12.0 and npm 11.20.0. The browser binary was Chromium 156.0.8078.4. The Python and npm pins were unchanged.
+
+| Command or check | Observed result |
 |---|---|
-| Clean bootstrap | `bash scripts/clean-check.sh` passed from a fresh temporary directory with no venv, database, node_modules or bundle. Installed from locks with package caches. SQLite schema and seed on first run. Health and built index returned successfully. npm emitted an esbuild postinstall policy warning. Build and runtime succeeded. |
-| Backend | `.venv/bin/python -m pytest -q` passed 30 tests in 1.83 seconds on the clean run. `.venv/bin/ruff check backend tests` passed. |
-| Frontend | `npm --prefix frontend run build` passed TypeScript strict checking and Vite production bundling. No fixture secrets or restricted titles found in the public bundle scan. |
-| Browser | `bash scripts/e2e.sh` with CHROMIUM_PATH pointing to the installed chromium_headless_shell-1248 executable. Chromium 156.0.8078.4, three contexts, seven checked visitor JSON responses, zero console errors. 15 real screenshots, including desktop, laptop, mobile and the right side of the mobile graph. |
-| Official story | Verified initial account and cache hit, preview and revoke, timetable-only partial response, research access, public Spanish regeneration, working WAV playback, denial of the old audio ID, copied-report blocking, independent newspaper restoration of presence only, grant preview and reset. |
-| Safety and rollback | Cache proof mismatch, repeated changes, in-flight answer and audio, simultaneous updates, stale preview, role escalation, cross-origin denial, load from SQLite, transaction failure and error redaction covered. |
-| Behavioral audit | 22/22 passed at each of the three measured stages. After withdrawal and after adding the newspaper, 0 observed disclosures in 20 negative checks per stage. The auditor also detects a deliberately corrupted test response. |
-| Comparison | `.venv/bin/python -m backend.benchmark` passed. Seed 2042, 25 events per size, 75 total, zero mismatches and zero false approvals observed. At 10,000 claims, 542 of 10,021 nodes visited at median. Median projection plus artifact invalidation detection took 2.0549 ms incremental and 35.1529 ms full. In-memory measurements exclude persistence and audit. |
-| Git | Local milestone commits only. The supplied untracked REVOKEAI_MASTER_BUILD_SPEC.md remains intact and untracked. Generated database, dependencies and build bundle are ignored. |
+| `.venv/bin/python -m pytest -q --tb=short` | 46 baseline tests passed. Final suite passed 60 tests in 3.03 s. Includes [14 release cases](tests/test_release.py) and the earlier [audit regressions](tests/test_audit_regression.py). |
+| `.venv/bin/ruff check backend tests`, `uv pip check --python .venv/bin/python --no-cache` | Lint clean and all 28 installed Python packages compatible. |
+| `npm --prefix frontend ls --depth=0`, `npm --prefix frontend run build` | Direct dependencies resolved. Strict TypeScript and Vite production build passed. |
+| `cd frontend && node_modules/.bin/prettier --check src e2e.mjs` | All matched files passed. The project has no separate ESLint task. |
+| `bash scripts/clean-check.sh` | [Fresh copy](results/clean-check.txt) installed both dependency sets, built the UI, seeded SQLite, served health and root on 8130, and passed 60 tests in 2.82 s. npm warned about esbuild install-script approval. |
+| `bash scripts/e2e.sh` with CHROMIUM_PATH | [Final Chromium run](results/browser.json) used three sessions, 133 browser responses, 10 restricted-interval visitor payload checks and [17 screenshots](results/screenshots/). Zero console, page or unexpected network errors. |
+| `.venv/bin/python -m backend.benchmark` | [75 source toggles](results/BENCHMARK.md), zero mismatches and zero observed false approvals. The 10,000-claim medians were 1.9752 ms incremental and 31.4325 ms full. |
+| Behavioral service audit | 35/35 passed at every story stage. Observed disclosure counts were 0/31, 0/34 and 0/34. The full A/B/C policy matrix also passed across both audiences. |
+| Release checks | Bash syntax, Git whitespace and app bundle marker scan passed. No provider credentials were configured. Model integration was exercised with test doubles only. |
 
-## Remaining boundaries
+The sandbox blocked the uv cache and loopback sockets. Local network-enabled reruns completed. The Playwright default binary was absent. This run used the following compatible installation. On another machine use the browser installation step in [README](README.md#tests-and-measurements).
 
-- No live provider smoke was run because credentials were absent. Public ordering, malformed responses, timeout, privileged opt-in quote extraction, injected instructions and unverified quotes were exercised with stubs. The verified offline demo and benchmark made zero inference calls.
-- Single local worker, synthetic accounts and data. Exact duplicate checking assists manual review. General text requires reviewer approval and separate permission. Spanish and narration cover the fixture. The ACL changes disclosure rights without retraining. Previously delivered data cannot be recalled. Polling may lag in inactive tabs.
-- Optional training experiments, PDF/audio ingestion, a third audience and cloud deployment were left out. No mandatory local gate is blocked.
+```bash
+CHROMIUM_PATH="$HOME/.cache/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-linux64/chrome-headless-shell" bash scripts/e2e.sh
+```
+
+## Final changes and boundaries
+
+- Verified the inherited work against Git HEAD `0d19d44`. The original working tree already contained uncommitted edits and the earlier audit. All changes are local for review. No history rewrite, push or deployment was performed.
+- Corrected public-purpose handling, cache recovery after grants, duplicate ancestry checks, live artifact validation and same-epoch rebuild races. Added stricter audit expectations and browser coverage of import review, cross-session regeneration and restoration.
+- The browser harness originally raced a success notification as it expired. The final reruns passed after making dismissal atomic.
+- No live provider evaluation, training, general semantic verification, distributed workers or production authorization infrastructure. Use synthetic data only. See the [scope and results](FINAL_AUDIT.md).
 
 ## Milestone history
+
+The notes below record earlier stages and their counts at the time. Use the verification record above for this release.
 
 ## Evidence engine checkpoint
 - Installed pinned Python and npm dependencies. Python 3.14.8 via uv, Node 26.12.0.
@@ -51,3 +72,9 @@
 - Added verbatim suggestion validation, stale body suppression, explicit mobile graph navigation and stronger checks for protected URLs, artifacts and cache epochs. Reviewed actual screenshots and corrected mobile clipping.
 - An early competing-writer test used independent ASGI event loops against one asyncio lock and timed out. The final test uses a barrier and two sessions on one worker event loop. Exactly one update commits and the stale writer receives 409. A browser harness URL error was also fixed by supplying the test server base URL. All final reruns passed.
 - Final demo process launched with the README fast restart command. Verified /api/health, /api/auth/me and the built root page. The isolated rehearsals did not modify the demo database.
+
+## Independent audit checkpoint · 2027-01-01
+- Executed full specification, security, algorithmic, and browser audit documented in [AUDIT_REPORT.md](AUDIT_REPORT.md).
+- Fixed: `Schedule card` empty-stamp generation when `B` is revoked; `ingest()` substring line offsets; `caption` suppressing `suspicious` flag; paraphrase/indirect-probe/accent-free Spanish retrieval gaps; provider `usage: null` and bool-token validation; non-int `Graph` offsets; missing security headers on early middleware errors and login timing; graph origin-inheritance SVG link, claim-to-claim edge column mapping, React keys, `Harbor Gazette` pending state, preview epoch labels, live mode dot, `Route:` badge, assistive overlap warnings, and benchmark `p95`/speedup/selective-cache reporting.
+- Upgraded cache invalidation from global wipe to selective proof-aware eviction (`Store.stale_cache_keys()`).
+- Expanded audit from 22 to 31 cases and pytest from 30 to 46 tests (`tests/test_audit_regression.py`). Also added superseded-artifact `STALE` marking in `Store.rebuild()`, markdown-fenced JSON stripping in `Provider._request()`, `median_ms` 4-decimal rounding in `audit.py`, `d.sources[selected] || d.sources[d.interview]` guard in `Admin.tsx`, and word-boundary ID matching in `frontend/e2e.mjs` (fixing a random UUID `bb04` substring false positive). Re-ran pytest (46/46), ruff, production build, bundle scan, benchmark (0 mismatches, 0 false approvals), and Playwright E2E (31/31 audit, 8 checked visitor payloads, 0 console errors, 15 screenshots).

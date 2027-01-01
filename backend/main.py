@@ -11,13 +11,14 @@ from fastapi.staticfiles import StaticFiles
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
+from starlette.datastructures import MutableHeaders
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .answers import Answers, artifact_payload, authorize
 from .audit import run_audit
 from .graph import PUBLIC, A, C
 from .speech import render
-from .store import Conflict, Store
+from .store import Conflict, OriginMismatch, Store
 
 
 class Input(BaseModel):
@@ -44,6 +45,7 @@ class Change(Input):
 
 class Apply(Change):
     expected_epoch: int
+    expected_edition: int | None = None
 
 
 class Epoch(Input):
@@ -85,11 +87,23 @@ def create_app(path=None, provider=None):
         TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver"]
     )
 
+    security_headers = {
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "DENY",
+        "Referrer-Policy": "no-referrer",
+        "Content-Security-Policy": (
+            "default-src 'self'; style-src 'self' 'unsafe-inline'; "
+            "img-src 'self' data:; object-src 'none'; base-uri 'none'; "
+            "form-action 'self'; frame-ancestors 'none'"
+        ),
+    }
+
     def error(status, message):
         return JSONResponse(
             {"detail": message},
             status_code=status,
-            headers={"Cache-Control": "no-store"},
+            headers=security_headers,
         )
 
     # Buffer each API result. A single ASGI lock serializes epoch changes and final send,
@@ -106,16 +120,7 @@ def create_app(path=None, provider=None):
 
             async def secure(message):
                 if message["type"] == "http.response.start":
-                    message["headers"] += [
-                        (b"cache-control", b"no-store"),
-                        (b"x-content-type-options", b"nosniff"),
-                        (b"x-frame-options", b"DENY"),
-                        (b"referrer-policy", b"no-referrer"),
-                        (
-                            b"content-security-policy",
-                            b"default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'",
-                        ),
-                    ]
+                    MutableHeaders(scope=message).update(security_headers)
                 await send(message)
 
             if not api:
@@ -152,6 +157,7 @@ def create_app(path=None, provider=None):
             async def publish():
                 if (
                     getattr(req.state, "epoch", store.epoch) != store.epoch
+                    or getattr(req.state, "edition", store.edition) != store.edition
                     or getattr(req.state, "sid", None)
                     and req.state.sid not in sessions
                 ):
@@ -185,6 +191,13 @@ def create_app(path=None, provider=None):
     async def rejected(req, exc):
         return error(400, "Invalid evidence or unavailable content")
 
+    @app.exception_handler(OriginMismatch)
+    async def duplicate(req, exc):
+        return error(
+            400,
+            "This text duplicates an existing record. Import it separately with its matching origin.",
+        )
+
     @app.exception_handler(PermissionError)
     async def denied(req, exc):
         return error(403, "Access denied")
@@ -206,6 +219,8 @@ def create_app(path=None, provider=None):
             raise HTTPException(401, "Sign in required")
         request.state.sid = sid
         request.state.epoch = store.epoch
+        if request.url.path.startswith("/api/artifacts") and request.method == "GET":
+            request.state.edition = store.edition
         return role
 
     async def manager(role=Depends(user)):
@@ -216,6 +231,7 @@ def create_app(path=None, provider=None):
         return dict(
             role=role,
             epoch=store.epoch,
+            edition=store.edition,
             mode="Live enabled" if answers.provider.enabled else "Offline",
         )
 
@@ -229,9 +245,9 @@ def create_app(path=None, provider=None):
 
     @app.post("/api/auth/login")
     async def login(request: Request, item: Login):
-        if item.username not in passwords or not secrets.compare_digest(
-            passwords[item.username].encode(), item.password.encode()
-        ):
+        expected = passwords.get(item.username, "invalid-placeholder-password")
+        ok = secrets.compare_digest(expected.encode(), item.password.encode())
+        if item.username not in passwords or not ok:
             raise HTTPException(401, "Invalid credentials")
         sessions.pop(identity(request)[0], None)
         sid = secrets.token_urlsafe(24)
@@ -323,6 +339,7 @@ def create_app(path=None, provider=None):
     async def graph():
         return dict(
             epoch=store.epoch,
+            edition=store.edition,
             sources=store.graph.sources,
             claims=store.graph.claims,
             views=store.views,
@@ -355,9 +372,15 @@ def create_app(path=None, provider=None):
     @admin.post("/consent/apply")
     async def apply(request: Request, item: Apply):
         trace = store.change(
-            item.source_id, item.audience, item.allowed, item.expected_epoch, item.stage
+            item.source_id,
+            item.audience,
+            item.allowed,
+            item.expected_epoch,
+            item.stage,
+            item.expected_edition,
         )
         request.state.epoch = store.epoch
+        trace["audit_ran"] = bool(trace["views"])
         if trace["views"]:
             run_audit(answers)
         return trace
@@ -391,7 +414,11 @@ def create_app(path=None, provider=None):
                 not isinstance(quotes, list)
                 or not 1 <= len(quotes) <= 50
                 or any(
-                    not isinstance(q, str) or not q.strip() or item.body.count(q) != 1
+                    not isinstance(q, str)
+                    or not q.strip()
+                    or q != q.strip()
+                    or item.body.find(q) < 0
+                    or item.body.find(q) != item.body.rfind(q)
                     for q in quotes
                 )
             ):
@@ -410,9 +437,9 @@ def create_app(path=None, provider=None):
     async def ingest(request: Request, item: Upload):
         if bool(item.origin) == item.independent:
             raise ValueError
-        key = store.ingest(item.title, item.body, item.origin, item.quotes)
+        key, warnings = store.ingest(item.title, item.body, item.origin, item.quotes)
         request.state.epoch = store.epoch
-        return {"id": key}
+        return {"id": key, "warnings": warnings}
 
     @admin.post("/claims/review")
     async def review(request: Request, item: Review):

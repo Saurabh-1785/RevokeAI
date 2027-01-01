@@ -87,7 +87,7 @@ function MapView({
     [node, select] = useState("");
   const scroller = useRef<HTMLDivElement>(null);
   const view = d.views[scope],
-    impact = d.events[0].views?.[scope];
+    impact = d.events[0]?.views?.[scope];
   const sources = Object.values(d.sources),
     claims = Object.values(d.claims),
     arts = [
@@ -106,25 +106,40 @@ function MapView({
   const art = (id: string) => d.artifacts.find((a) => a.id === id);
   const label = (id: string) =>
     d.sources[id]?.title || d.claims[id]?.label || art(id)?.kind;
-  const edges: [number, string, string, boolean][] = [];
+  const originEdges: [string, string, boolean][] = sources
+    .filter((s) => s.origin && d.sources[s.origin])
+    .map((s) => [s.origin!, s.id, !!view[s.id].stamp]);
+  const edges: [number, string, string, boolean, string][] = [];
   claims.forEach((c) =>
     c.supports.forEach((j) =>
       j.members.forEach((m) =>
-        edges.push([0, m.id, c.id, view[c.id].valid.includes(j.id)]),
+        edges.push([
+          d.sources[m.id] ? 0 : 1,
+          m.id,
+          c.id,
+          view[c.id].valid.includes(j.id),
+          j.id + ":" + m.id,
+        ]),
       ),
     ),
   );
   arts.forEach((a) =>
     Object.keys(a.proofs).forEach((k) =>
-      edges.push([1, k, a.id, a.status === "VALID"]),
+      edges.push([1, k, a.id, a.status === "VALID", "art:" + k + ":" + a.id]),
     ),
   );
-  const focus = edges
-    .filter(([, a, b]) => a === node || b === node)
-    .flatMap(([, a, b]) => [a, b]);
+  const focus = [
+    ...edges
+      .filter(([, a, b]) => a === node || b === node)
+      .flatMap(([, a, b]) => [a, b]),
+    ...originEdges
+      .filter(([a, b]) => a === node || b === node)
+      .flatMap(([a, b]) => [a, b]),
+  ];
   const source = d.sources[node],
     claim = d.claims[node],
     artifact = art(node);
+  const newspaperEverAdded = d.events.some((e) => e.source_id === d.newspaper);
   return (
     <section className="panel map">
       <div className="panelHead">
@@ -179,14 +194,47 @@ function MapView({
               width="100%"
               height={height}
             >
-              {edges.map(([i, a, b, valid]) => {
+              {originEdges.map(([fromId, toId, valid]) => {
+                const from = y(0, fromId),
+                  to = y(0, toId),
+                  hot = node === fromId || node === toId;
+                return (
+                  <path
+                    key={"origin:" + fromId + ":" + toId}
+                    d={`M0 ${from} C-22 ${from}, -22 ${to}, 0 ${to}`}
+                    stroke={hot ? "#0b9588" : valid ? "#b48a3e" : "#c8ced9"}
+                    strokeWidth={hot ? 2.5 : 1.75}
+                    opacity={node && !hot ? 0.22 : 1}
+                    fill="none"
+                    strokeDasharray="4 3"
+                  />
+                );
+              })}
+              {edges.map(([i, a, b, valid, edgeKey]) => {
+                const isClaimToClaim = i === 1 && !!d.claims[b];
+                if (isClaimToClaim) {
+                  const from = y(1, a),
+                    to = y(1, b),
+                    hot = node === a || node === b;
+                  return (
+                    <path
+                      key={edgeKey}
+                      d={`M370 ${from} C336 ${from}, 336 ${to}, 370 ${to}`}
+                      stroke={hot ? "#0b9588" : valid ? "#79beaf" : "#c8ced9"}
+                      strokeWidth={hot ? 2.5 : 1.5}
+                      opacity={node && !hot ? 0.22 : 1}
+                      fill="none"
+                      strokeDasharray={valid ? "" : "4 4"}
+                    />
+                  );
+                }
                 const x = 260 + i * 370,
                   from = y(i, a),
                   to = y(i + 1, b),
                   hot = node === a || node === b;
                 return (
                   <path
-                    key={i + a + b}
+                    key={edgeKey}
                     d={`M${x} ${from} C${x + 60} ${from},${x + 50} ${to},${x + 110} ${to}`}
                     stroke={hot ? "#0b9588" : valid ? "#79beaf" : "#c8ced9"}
                     strokeWidth={hot ? 2.5 : 1.5}
@@ -207,7 +255,9 @@ function MapView({
                   i === 1 ? GitBranch : icon(src?.kind || a?.kind || "");
                 const pending =
                   c?.review === "PENDING" ||
-                  (src?.id === d.newspaper && !src.policy[scope]);
+                  (src?.id === d.newspaper &&
+                    !src.policy[scope] &&
+                    !newspaperEverAdded);
                 const changed = impact?.changes[id] || impact?.artifacts[id];
                 const status = ok
                   ? "Allowed"
@@ -277,7 +327,13 @@ function MapView({
               <p>{source.body}</p>
               <p>
                 {source.origin
-                  ? "Copied from " + label(source.origin)
+                  ? "Copied from " +
+                    label(source.origin) +
+                    (view[node].roots.length
+                      ? " (root: " +
+                        view[node].roots.map(label).join(", ") +
+                        ")"
+                      : "")
                   : "Independent source"}{" "}
                 · {scopeName(scope)} label{" "}
                 {source.policy[scope] ? "allowed" : "off"} · Effective access{" "}
@@ -456,7 +512,8 @@ function Benchmark({
                         <i
                           style={{
                             width:
-                              (x / Math.max(r.incremental_ms, r.full_ms)) *
+                              (x /
+                                Math.max(r.incremental_ms, r.full_ms, 0.0001)) *
                                 100 +
                               "%",
                             background: i ? "#8293b2" : "#119683",
@@ -467,12 +524,23 @@ function Benchmark({
                     </div>
                   ))}
                   <small>
-                    {r.nodes} / {r.total_nodes} nodes visited · {r.supports}{" "}
+                    p95 {r.incremental_p95} ms inc / {r.full_p95} ms full
+                    {r.incremental_ms > 0
+                      ? ` · Full / incremental median ${(r.full_ms / r.incremental_ms).toFixed(1)}×`
+                      : ""}{" "}
+                    · {r.nodes} / {r.total_nodes} nodes visited · {r.supports}{" "}
                     supports · {r.changed} changed claims (medians) ·{" "}
                     {r.false_approvals} false approvals
                   </small>
                 </div>
               ))}
+            </div>
+            <div className="pad">
+              <small>
+                In-memory proof evaluation and artifact checks only. Database
+                writes, cache eviction and regeneration are timed separately or
+                excluded.
+              </small>
             </div>
           </section>
           <section className="panel pad">
@@ -482,6 +550,18 @@ function Benchmark({
               facts. Regenerating from claims retained {b.document.grounded} of
               1.
             </p>
+            {b.commits && b.commits.length > 0 && (
+              <p>
+                Selective cache invalidation (fixture commits):{" "}
+                {b.commits
+                  .map(
+                    (c) =>
+                      `${c.stage} ${c.ms} ms (${c.cache_cleared}/${c.cache_total} cleared, ${c.cache_preserved} preserved)`,
+                  )
+                  .join(" · ")}
+                .
+              </p>
+            )}
           </section>
         </>
       ) : (
@@ -553,9 +633,15 @@ function Import({
               let text = await f.text();
               if (f.name.endsWith(".json")) {
                 const data = JSON.parse(text);
+                if (
+                  Array.isArray(data) &&
+                  !data.every((line) => typeof line === "string")
+                )
+                  throw Error();
                 text = Array.isArray(data) ? data.join("\n") : data.body;
                 if (typeof text !== "string") throw Error();
               }
+              if (text.length > 16000) throw Error();
               setBody(text);
               setTitle(f.name);
             } catch {
@@ -660,15 +746,17 @@ export function Admin({
     [modal, show] = useState(""),
     [selected, pick] = useState(""),
     [scope, set] = useState<Scope>("PUBLIC"),
+    [modalError, setModalError] = useState(""),
     [preview, impact] = useState<{ trace: Trace; change: Change }>();
   const load = async () => {
     const d = await api<Data>("admin/graph");
     setData(d);
-    if (d.epoch !== me.epoch) start({ ...me, epoch: d.epoch });
+    if (d.epoch !== me.epoch || d.edition !== me.edition)
+      start({ ...me, epoch: d.epoch, edition: d.edition });
   };
   useEffect(() => {
-    work(load);
-  }, []);
+    if (!data || data.edition !== me.edition) work(load);
+  }, [me.edition]);
   if (!data)
     return (
       <div className="empty">
@@ -676,8 +764,8 @@ export function Admin({
       </div>
     );
   const d = data,
-    audit = d.audit,
-    src = d.sources[selected || d.interview],
+    audit = d.audit?.epoch === d.epoch ? d.audit : null,
+    src = d.sources[selected] || d.sources[d.interview],
     active = src.policy[scope];
   const request = (
     url: string,
@@ -685,7 +773,16 @@ export function Admin({
     message = "Archive updated",
   ) =>
     work(async () => {
-      await api("admin/" + url, body);
+      setModalError("");
+      try {
+        await api("admin/" + url, body);
+      } catch (error) {
+        if (modal)
+          setModalError(
+            error instanceof Error ? error.message : "Request failed",
+          );
+        throw error;
+      }
       show("");
       await load();
     }, message);
@@ -700,7 +797,10 @@ export function Admin({
   const count = (s: Scope) =>
     Object.keys(d.claims).filter((k) => d.views[s][k].stamp).length;
   const staged = !d.sources[d.newspaper].policy.PUBLIC;
-  const close = () => show("");
+  const close = () => {
+    show("");
+    setModalError("");
+  };
   const control = (
     <section className="panel control">
       <div className="panelHead">
@@ -792,6 +892,14 @@ export function Admin({
                   <Status tone="blue">{s.kind}</Status>
                 </div>
                 <p>{s.body}</p>
+                {!!s.warnings?.length && (
+                  <div className="review" role="status">
+                    <Status tone="amber">Check source independence</Status>
+                    {s.warnings.map((w, i) => (
+                      <p key={i}>{w}</p>
+                    ))}
+                  </div>
+                )}
                 <div className="row">
                   <small>
                     {s.origin
@@ -935,7 +1043,7 @@ export function Admin({
             [LockKeyhole, "Research claims", count("PRIVATE_RESEARCH"), "blue"],
             [
               FileWarning,
-              "Affected artifacts",
+              "Inactive editions",
               d.artifacts.filter((a) => a.status !== "VALID").length,
               "amber",
             ],
@@ -992,9 +1100,12 @@ export function Admin({
                       Object.values(e.views).reduce((n, v) => n + v.nodes, 0) +
                       " nodes visited · " +
                       e.ms +
-                      " ms · " +
+                      " ms before commit · " +
                       e.cache +
-                      " cache entries cleared"}
+                      " cache " +
+                      (e.cache_total != null
+                        ? `/ ${e.cache_total} cleared`
+                        : "entries cleared")}
                 </small>
               </div>
               <small>{date(e.at)}</small>
@@ -1022,18 +1133,23 @@ export function Admin({
       )}
       {modal === "import" && (
         <Modal title="Import evidence" close={close}>
+          {modalError && <p role="alert">{modalError}</p>}
           <Import enabled={me.mode === "Live enabled"} d={d} submit={request} />
         </Modal>
       )}
       {modal === "preview" && preview && (
         <Modal title="Impact preview" close={close}>
+          {modalError && <p role="alert">{modalError}</p>}
           <h3>
             {d.sources[preview.change.source_id].title} ·{" "}
             {preview.change.allowed ? "Grant access" : "Revoke access"}
           </h3>
           <p>
-            Dry run at epoch {preview.trace.base} · {preview.trace.cache} cached
+            Dry run at epoch {preview.trace.base} · {preview.trace.cache} cached{" "}
             {preview.trace.cache === 1 ? "answer" : "answers"} would clear
+            {preview.trace.cache_preserved
+              ? ` (${preview.trace.cache_preserved} unaffected preserved)`
+              : ""}
           </p>
           {scopes.map((s) => {
             const r = preview.trace.views[s];
@@ -1086,14 +1202,18 @@ export function Admin({
                         ),
                     )}
                     <p>{Object.keys(r.artifacts).length} affected artifacts</p>
-                    {Object.entries(r.artifacts).map(([id, state]) => (
-                      <div className="row" key={id}>
-                        <span>
-                          {d.artifacts.find((a) => a.id === id)?.kind}
-                        </span>
-                        <Status tone={blocked(state)}>{state}</Status>
-                      </div>
-                    ))}
+                    {Object.entries(r.artifacts).map(([id, state]) => {
+                      const art = d.artifacts.find((a) => a.id === id);
+                      return (
+                        <div className="row" key={id}>
+                          <span>
+                            {art?.kind}
+                            {art ? ` · Epoch ${art.generation}` : ""}
+                          </span>
+                          <Status tone={blocked(state)}>{state}</Status>
+                        </div>
+                      );
+                    })}
                   </>
                 )}
               </div>
@@ -1107,8 +1227,14 @@ export function Admin({
               onClick={() =>
                 request(
                   "consent/apply",
-                  { ...preview.change, expected_epoch: preview.trace.base },
-                  "Consent applied · Audit complete",
+                  {
+                    ...preview.change,
+                    expected_epoch: preview.trace.base,
+                    expected_edition: preview.trace.edition,
+                  },
+                  Object.keys(preview.trace.views).length > 0
+                    ? "Consent applied · Audit complete"
+                    : "No policy change needed",
                 )
               }
             >

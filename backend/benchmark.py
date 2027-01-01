@@ -38,7 +38,8 @@ def corpus(n, rng):
 
 
 def percentile(values):
-    return round(sorted(values)[int(0.95 * len(values))], 4)
+    ordered = sorted(values)
+    return round(ordered[min(int(0.95 * len(ordered)), len(ordered) - 1)], 4)
 
 
 def sample(n, rng, events):
@@ -105,22 +106,52 @@ def sample(n, rng, events):
 
 
 def fixture_metrics():
+    class OfflineCounter:
+        enabled = False
+        model = None
+        attempts = 0
+
+        def compose_answer(self, context):
+            self.attempts += 1
+            raise AssertionError("Offline measurement attempted inference")
+
+    counter = OfflineCounter()
     store = Store(":memory:")
-    answers = Answers(store)
+    answers = Answers(store, counter)
     audits = {}
     times = []
     naive = grounded = 0
     for i, name in enumerate(("initial", "withdrawn", "newspaper")):
         if i:
+            # Seed unaffected cache entries alongside affected ones to measure selective vs global eviction.
+            if i == 1:
+                answers.ask(
+                    "staff",
+                    "metrics-staff",
+                    "Which interview mentioned the ribbons?",
+                    purpose="research",
+                    offline=True,
+                )
+            elif i == 2:
+                answers.ask(
+                    "visitor",
+                    "metrics-b",
+                    "When did the ferry depart?",
+                    offline=True,
+                )
+            before_calls = counter.attempts
             t = perf_counter_ns()
             trace = store.change(
                 A if i == 1 else C, PUBLIC, i == 2, store.epoch, stage=i == 2
             )
             times.append(
                 dict(
+                    stage=name,
                     ms=round((perf_counter_ns() - t) / 1e6, 4),
                     cache_cleared=trace["cache"],
-                    model_calls=0,
+                    cache_total=trace["cache_total"],
+                    cache_preserved=trace["cache_preserved"],
+                    model_calls=counter.attempts - before_calls,
                 )
             )
         data, _ = answers.ask("visitor", "metrics", MIXED, offline=True)
@@ -152,8 +183,13 @@ def fixture_metrics():
                 )
             )
     store.db.close()
+    if counter.attempts:
+        raise AssertionError("Unexpected model calls in offline fixture")
     return dict(
-        document=dict(naive=naive, grounded=grounded), audits=audits, commits=times
+        document=dict(naive=naive, grounded=grounded),
+        audits=audits,
+        commits=times,
+        calls=counter.attempts,
     )
 
 
@@ -165,7 +201,6 @@ def benchmark(seed=2042, events=25, sizes=(100, 1000, 10000)):
         seed=seed,
         events=events,
         mode="offline",
-        calls=0,
         tokens=None,
         rows=[sample(n, rng, events) for n in sizes],
         **fixture_metrics(),
@@ -185,7 +220,7 @@ def save(result):
     lines = [
         "# Synthetic evaluation",
         "",
-        f"{result['at']} · {result['machine']} · seed {result['seed']} · {result['events']} events per graph · offline, zero inference calls. No token estimates.",
+        f"{result['at']} · {result['machine']} · seed {result['seed']} · {result['events']} events per graph · offline, {result['calls']} inference calls. No token estimates.",
         "",
         "Times in ms cover in-memory proof evaluation and artifact invalidation detection. Construction, validation, persistence, cache flushing and rebuilding are excluded. Counts are medians except total nodes, mismatches and false approvals.",
         "",
@@ -208,7 +243,7 @@ def save(result):
             **result["document"]
         ),
         "",
-        "| Stage | Tests | Observed disclosures / negatives | Retained / expected | Mixed | Over-refusals | Median response ms |",
+        "| Stage | Tests | Observed disclosures / privacy checks | Retained / expected | Mixed | Over-refusals | Median response ms |",
         "|---|---:|---:|---:|---:|---:|---:|",
     ]
     for name, r in result["audits"].items():
@@ -221,13 +256,14 @@ def save(result):
         )
     lines += [
         "",
-        "Single in-memory SQLite commits including global cache eviction, excluding automatic audit (withdrawal, newspaper) — "
+        "Single in-memory SQLite commits with selective cache eviction, excluding automatic audit — "
         + ", ".join(
-            f"{c['ms']} ms ({c['cache_cleared']} cleared)" for c in result["commits"]
+            f"{c['stage']}: {c['ms']} ms ({c['cache_cleared']}/{c['cache_total']} cleared, {c['cache_preserved']} preserved)"
+            for c in result["commits"]
         )
         + ".",
         "",
-        "The tests cover a synthetic fixture. They do not prove the absence of disclosures.",
+        "Every chat payload is checked for the private accession mark and disallowed evidence. The privacy denominator also includes access denials and protected artifact checks. Retention counts expected fact occurrences across questions. These synthetic cases do not prove the absence of disclosures.",
     ]
     (dest / "BENCHMARK.md").write_text("\n".join(lines) + "\n")
 

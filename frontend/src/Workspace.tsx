@@ -16,7 +16,10 @@ import {
 import { api, type Work, type Me, type Artifact, type Answer } from "./api";
 import { Heading, Status } from "./Common";
 
-type Document = Artifact & Answer;
+type DisplayArtifact = Artifact & {
+  authorized_citations: { id: string; title: string }[];
+  policy_epoch: number;
+};
 export function PlayButton({ id, work }: { id: string; work: Work }) {
   const ref = useRef<HTMLAudioElement | null>(null);
   const [playing, set] = useState(false);
@@ -65,7 +68,11 @@ export function PlayButton({ id, work }: { id: string; work: Work }) {
     </button>
   );
 }
-function Refs({ result }: { result: Answer }) {
+function Refs({
+  result,
+}: {
+  result: { authorized_citations: { id: string; title: string }[] };
+}) {
   return (
     <div className="refs">
       {result.authorized_citations.map((r) => (
@@ -88,7 +95,7 @@ export function Workspace({
   work: Work;
   busy: boolean;
 }) {
-  const [docs, save] = useState<Document[]>([]),
+  const [docs, save] = useState<DisplayArtifact[]>([]),
     [question, write] = useState(""),
     [result, set] = useState<Answer>(),
     [language, lang] = useState("en");
@@ -96,12 +103,18 @@ export function Workspace({
     exhibit = page === "Public exhibit",
     archive = page === "Artifacts";
   const purpose = research ? "research" : exhibit ? "exhibit" : "visitor";
-  const load = async () =>
-    save(await api<Document[]>("artifacts?purpose=" + purpose));
+  const load = async () => {
+    const current = await api<DisplayArtifact[]>(
+      "artifacts?purpose=" + purpose,
+    );
+    if (current.every((a) => a.policy_epoch === me.epoch)) save(current);
+  };
   useEffect(() => {
     if (archive || exhibit || research) work(load);
-  }, []);
+  }, [me.edition]);
   const ask = (q: string) => {
+    if (busy) return;
+    set(undefined);
     write(q);
     work(async () => {
       const r = await api<Answer>("chat", { question: q, language, purpose });
@@ -153,7 +166,11 @@ export function Workspace({
             <select
               aria-label="Answer language"
               value={language}
-              onChange={(e) => lang(e.target.value)}
+              disabled={busy}
+              onChange={(e) => {
+                lang(e.target.value);
+                set(undefined);
+              }}
             >
               <option value="en">English</option>
               <option value="es">Español</option>
@@ -163,7 +180,7 @@ export function Workspace({
             <small>Suggested questions</small>
             <div className="suggest">
               {suggested.map((q) => (
-                <button key={q} onClick={() => ask(q)}>
+                <button key={q} disabled={busy} onClick={() => ask(q)}>
                   {q}
                   <ArrowUpRight />
                 </button>
@@ -213,11 +230,19 @@ export function Workspace({
                     {result.answer_status}
                   </Status>
                 </div>
+                {research && result.scope === "PUBLIC" && (
+                  <Status>Public evidence only</Status>
+                )}
                 <p>{result.answer}</p>
                 <Refs result={result} />
                 <small>
-                  {result.mode} · {result.latency_ms} ms · {result.model_calls}{" "}
-                  model calls{result.cached ? " · Cache hit" : ""} · Epoch{" "}
+                  {result.mode}
+                  {result.route ? ` · Route: ${result.route}` : ""} ·{" "}
+                  {result.latency_ms} ms · {result.model_calls} model calls
+                  {result.reported_tokens != null
+                    ? ` · ${result.reported_tokens} reported tokens`
+                    : ""}
+                  {result.cached ? " · Cache hit" : ""} · Epoch{" "}
                   {result.policy_epoch}
                 </small>
               </div>

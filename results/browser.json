@@ -3,6 +3,7 @@
   "screenshots": [
     "sign-in",
     "overview",
+    "public-before",
     "preview",
     "public-after",
     "research",
@@ -10,6 +11,7 @@
     "lineage",
     "artifacts",
     "public-restored",
+    "exhibit-restored",
     "audit",
     "benchmark",
     "laptop",
@@ -18,7 +20,12 @@
     "mobile-chat"
   ],
   "consoleErrors": [],
-  "checkedVisitorResponses": 7,
-  "auditPassed": 22,
-  "completed": "2027-01-01T19:01:38.712Z"
+  "networkErrors": [],
+  "responses": 133,
+  "checkedVisitorResponses": 10,
+  "auditPassed": 35,
+  "auditCases": 35,
+  "privacyChecks": 34,
+  "disclosures": 0,
+  "completed": "2027-01-01T19:45:03.524Z"
 }

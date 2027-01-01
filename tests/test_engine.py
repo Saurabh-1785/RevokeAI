@@ -122,7 +122,7 @@ def test_repeated_conflict_discards_replies():
 
 def test_other_scope_and_origin_chain():
     s = Store(":memory:")
-    key = s.ingest("Second copy", "Signal flags fluttered.", D)
+    key, _ = s.ingest("Second copy", "Signal flags fluttered.", D)
     id = next(k for k, c in s.graph.claims.items() if c["review"] == "PENDING")
     s.review(id, True)
     s.change(key, PUBLIC, True, s.epoch)

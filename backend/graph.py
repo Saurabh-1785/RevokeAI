@@ -126,12 +126,16 @@ class Graph:
         parents = {}
         for k, s in sources.items():
             origin = s["origin"]
+            if not k or s["id"] != k or (s["kind"] == "DERIVED" and not origin):
+                raise ValueError("Invalid source or missing origin")
             if origin is not None and origin not in sources:
                 raise ValueError("Unknown origin")
             parents[k] = [origin] if origin is not None else []
         for k, c in claims.items():
-            if k in parents or not c["supports"]:
+            if not k or c["id"] != k or k in parents or not c["supports"]:
                 raise ValueError("Invalid claim")
+            if len({j["id"] for j in c["supports"]}) != len(c["supports"]):
+                raise ValueError("Ambiguous support")
             parents[k] = []
             for j in c["supports"]:
                 if not j["members"]:
@@ -143,7 +147,9 @@ class Graph:
                     if parent in sources:
                         body = sources[parent]["body"]
                         if not (
-                            0 <= m["start"] < m["end"] <= len(body)
+                            type(m["start"]) is int
+                            and type(m["end"]) is int
+                            and 0 <= m["start"] < m["end"] <= len(body)
                             and body[m["start"] : m["end"]] == m["quote"]
                         ):
                             raise ValueError("Unverified evidence span")
@@ -187,7 +193,7 @@ class Graph:
                 edges += int(bool(origin))
                 allowed = changes.get(k, s["policy"][scope])
                 rev = s["revision"][scope] + int(allowed != s["policy"][scope])
-                if allowed and (not origin or read(origin)["stamp"]):
+                if allowed is True and (not origin or read(origin)["stamp"]):
                     roots = read(origin)["roots"] if origin else [k]
                     stamp = digest(
                         f"{k}/{s['version']}/{rev}/"
@@ -200,10 +206,11 @@ class Graph:
                     count += 1
                     members = j["members"]
                     edges += len(members)
-                    if c["review"] != "APPROVED" or not j["verified"]:
+                    if c["review"] != "APPROVED" or j["verified"] is not True:
                         continue
                     if all(
                         read(m["id"])["stamp"]
+                        and type(m.get("version")) is int
                         and m.get("version")
                         == self.sources.get(m["id"], self.claims.get(m["id"]))[
                             "version"

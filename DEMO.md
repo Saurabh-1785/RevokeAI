@@ -1,38 +1,54 @@
-# RevokeAI rehearsal · 2–3 minutes
+# RevokeAI · Two-minute demo
 
-Run `bash scripts/start.sh` and open http://127.0.0.1:8000/ in three browser profiles. Use the [accounts in the README](README.md#run-locally). Sign in as Administrator, Public visitor and Museum staff. If you have used the demo before, select **Overview → Reset demo → Confirm reset**. This discards imports and advances the epoch. Keep the visitor and staff windows open.
+**The question for judges** — When Lina withdraws her interview, can the museum protect her story and still tell visitors when the ferry left?
 
-## 0:00–0:25 · Establish the starting point
+Ask the same visitor question three times. Pause after each answer so the judges can see which facts return and which source supports them.
 
-In **Public chat**, click “Was there a ferry at six, and why did the crowd carry blue ribbons?” The initial answer includes all three facts. Ask again to see a cache hit. In **Artifacts**, play the tour. The reason in this synthetic interview was invented for this fixture.
+## Before recording
 
-In **Overview**, click **Ferry departure**. The interview and schedule are independent alternatives. Click **Corroborated account** to see a claim requiring both. Click **Copied report** to see its origin.
+Open the [running release](http://127.0.0.1:8131/) or run `bash scripts/start.sh` and open [port 8000](http://127.0.0.1:8000/). Use one address in three separate browser profiles. Regular tabs share a login. Keep **Offline** visible and use a viewport of at least 1440 × 780.
 
-## 0:25–0:55 · Preview and withdraw public consent
+| Window | Account | Password | Start on |
+|---|---|---|---|
+| Admin | Administrator | `manage-local` | Overview |
+| Visitor | Public visitor | `visit-local` | Public chat |
+| Staff | Museum staff | `study-local` | Private research |
 
-Leave the interview and **Public** selected. Click **Preview revocation**. Show how one fact keeps a timetable proof while three claims lose authorization. The transcript is blocked and four derivatives need rebuilding. Research is unchanged. Cancel once to demonstrate that preview does not change the epoch.
+Start with **4 public claims** and **Harbor Gazette** pending. For a repeat rehearsal, use **Overview → Reset demo → Confirm reset** on a disposable archive. This clears imports and history. Open the [saved benchmark](results/BENCHMARK.md) in a spare tab with the 10,000-claim row visible.
 
-Start the visitor tour again. Preview and **Apply change**. The old player disappears when the visitor client observes the change. Show the new epoch and the activity entry. The copied report still has a public label, but its origin blocks disclosure.
+**Visitor question** — “Was there a ferry at six, and why did the crowd carry blue ribbons?” Use the first suggestion every time.
 
-## 0:55–1:35 · Compare purposes
+## Live walkthrough
 
-- **Visitor** — ask the same mixed question. Look for 06:00, a timetable citation and neutral abstention. The answer makes no assertion about the ribbons.
-- **Staff → Private research** — ask “Which interview mentioned the ribbons?” The staff workspace can identify the interview.
-- **Staff → Public exhibit** — click the suggested Spanish request, then **Generate Spanish caption**. Confirm “El ferry salió a las 06:00.” and the timetable citation. Play the regenerated tour.
-- **Admin → Artifacts** — compare the old blocked or stale generations with the regenerated set. The schedule card and research notes survived.
+Speak only the last column. Switch windows while speaking. Let the judges hear a moment of each tour.
 
-## 1:35–2:00 · Add evidence
+| Time | Do this | Point to | Say this |
+|---|---|---|---|
+| 0:00–0:15 | **Admin → Overview**. Select **Ferry departure**. | Two sources support the same fact. | “Lina wants her interview taken off public display. But it’s already in a chatbot, captions and an audio tour. Can the museum protect her story and still answer visitors?” |
+| 0:15–0:27 | **Visitor**. Ask the question twice, then open **Artifacts**. | The original answer, then **Cache hit**. | “Right now, visitors learn three things. The ferry left at six. People carried blue ribbons. And the ribbons honored the old ferry captain.” |
+| 0:27–0:43 | **Admin**. Keep **Lina’s interview** and **Public** selected. Click **Preview revocation**. | **Ferry departure → Ferry timetable**, five affected artifacts, research unchanged. | “Here’s what would change. The timetable independently proves the departure. Only the interview explains the ribbons. Five public outputs are affected. We haven’t changed any permissions yet.” |
+| 0:43–0:56 | **Visitor → Play tour**. Immediately switch to **Admin → Apply change**. Select **Copied report** on the graph. | The old player disappears on refresh. The copy is blocked. | “Listen as the old tour stops. This report is labeled public, but it copied Lina’s interview. A copy doesn’t count as independent evidence.” |
+| 0:56–1:08 | **Visitor → Public chat**. Repeat the question. Pause. | **Partial**, **06:00**, one timetable citation. | “Same question. Six o’clock survives. The answer makes no claim about the ribbons and gives no hint about Lina.” |
+| 1:08–1:28 | **Staff → Private research**. Click “Which interview mentioned the ribbons?” Switch to **Public exhibit**. Click the translation suggestion, **Generate Spanish caption**, then **Play tour**. | Lina’s interview in research. Only “El ferry salió a las 06:00.” in the exhibit. | “Lina still allows private research. Watch what happens when that same employee prepares a public exhibit. RevokeAI builds the Spanish caption and tour from the timetable alone.” |
+| 1:28–1:44 | **Admin → Overview → Add newspaper → Apply change**. **Visitor**. Repeat the question once more. | Two citations. Point to **Ferry timetable**, then **Harbor Gazette**. | “The Gazette independently confirms that people carried blue ribbons. Now the time and the ribbons are public. The reason stays private. Lina’s interview is still off public display.” |
+| 1:44–2:00 | **Admin → Audit lab**. Show the automatic result. Switch to the saved benchmark tab. | Live pass count, then the saved 10,000-claim row. | “Each consent change triggers 35 checks. In our saved benchmark, updating only affected records took about two milliseconds versus 31 for the full graph. Both reached the same result.” |
 
-Select **Overview → Add newspaper → Apply change**. Ask the visitor question again. The timetable establishes the time and the Harbor Gazette establishes the presence of ribbons. The reason remains unestablished. The interview’s public permission remains off.
+## If judges want a closer look
 
-## 2:00–2:40 · Evaluate
+**What makes the graph useful?** Select **Ferry departure**, then **Corroborated account**. Either source proves the departure time. Saying the interview and timetable *agree* requires permission to use both. The graph tracks these two different evidence requirements for each audience.
 
-Open **Audit lab → Run audit**. Expand a mixed or purpose case and compare the expected behavior with the observed answer. Open **Benchmark → Run benchmark**. Compare the counts and measured median times at 10,000 claims. The full reference traverses the same fixture and compares every proof. Live inference is unnecessary for policy changes.
+**Where is the AI?** Point to **Offline**. “This demo retrieves approved facts and uses fixed wording. A configured model can suggest exact quotes for human review or reorder approved public facts. The server decides which evidence is allowed before a model sees it.” The provider integration was tested with simulated replies.
 
-Close by explaining the boundary. Revocation changes which evidence this application may use. It cannot recover material already delivered. The audit measures these synthetic cases only.
+**Could a model invent a fact or citation?** The server accepts only the supplied claim IDs, each exactly once. It builds the answer and citations from approved records. If the model fails validation, local ordering takes over.
 
-## Recovery
+**What does 35/35 prove?** Expand a **Mixed** case to compare the expected and observed answers. The checks include paraphrases, multilingual prompts, injection attempts, role restrictions, copied evidence and stale cache entries. Report the live count. A passing run covers these synthetic cases only.
 
-- If the policy changed while a preview was open, refresh and preview the current epoch again.
-- If all public materials are blocked, grant a verified source before rebuilding. Use **Preview grant** on the interview to show restoration.
-- The [saved screenshots](results/screenshots/) and [benchmark report](results/BENCHMARK.md) are records of executed runs. Rehearse the live app with the isolated browser test using `bash scripts/e2e.sh`.
+**How fast is it?** Open **Benchmark → Run benchmark** for a new measurement. In the saved run, the median update visited 542 of 10,021 nodes. Median times were 1.9752 ms incremental and 31.4325 ms full. These figures cover in-memory graph evaluation and artifact checks. Database writes, cache scans, audits and network time are excluded.
+
+**What if consent changes mid-answer?** The epoch is the policy version. Preview leaves it unchanged. The server checks it again before releasing an answer. A conflicting chat can retry once. Stale audio is refused. The app cannot recall anything already heard, copied or downloaded.
+
+**Why skip retraining?** The museum needs different permissions for different uses of the same evidence. RevokeAI keeps the evidence outside model weights, so the museum can change access or add a new source without retraining.
+
+## If the demo stalls
+
+Reopen a stale preview. Refresh a background visitor window if it missed the latest change. If you need the [screenshots](results/screenshots/) or [benchmark report](results/BENCHMARK.md), identify them as saved runs. See [JUDGES_QA.md](JUDGES_QA.md) for more technical questions.
