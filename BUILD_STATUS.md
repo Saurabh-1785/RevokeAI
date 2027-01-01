@@ -14,3 +14,12 @@
 - Added signed, revocable demo sessions, origin/header checks, final ASGI epoch gate, purpose-scoped reads, verified generation fallback, text ingestion/review and 17 automatic audit cases.
 - The sandbox stalled asyncio socket wakeups. Re-ran `timeout 60 .venv/bin/python -m pytest -q --tb=short` with network-capable local execution. 19 passed, one Starlette TestClient dependency deprecation warning.
 - Corrected an over-broad identity intent for “whose honor”. Next — browser, benchmark, full rerun.
+
+## Dashboard and comparison checkpoint
+- React TypeScript production build passed. Added per-role workspaces, lineage projections, import/review, admin simulator, audit history view and on-demand WAV playback via eSpeak NG. Updated TestClient transport. All 19 tests passed again.
+- Ran `.venv/bin/python -m backend.benchmark`. 75 events across 100, 1,000 and 10,000 claims, zero mismatches with full evaluation. Results in results/BENCHMARK.md and corresponding JSON/CSV.
+- Next — exercise the isolated demo in Chromium, inspect screenshots, rerun final tests and document setup.
+
+## Browser checkpoint
+- First Playwright run passed against isolated Uvicorn and Chromium 156.0.8078.4. Independent admin, staff and visitor sessions exercised the PS scenario, actual speech playback, stale audio denial, JSON review, reset, audit, benchmark, sign-out and mobile layouts.
+- Captured 14 screenshots and checked eight public API responses during the revoked interval. No console errors. Screenshots inspected. Follow-ups — improve narrow-graph navigation, expand adversarial coverage and verify setup in a fresh directory.

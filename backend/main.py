@@ -7,6 +7,8 @@ from typing import Literal
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from fastapi.responses import Response
+from .speech import render
 from fastapi.staticfiles import StaticFiles
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 from pydantic import BaseModel, ConfigDict, Field
@@ -279,6 +281,20 @@ def create_app(path=None, provider=None):
         if not a or scope != a["scope"] or not store.current(a):
             raise HTTPException(404, "Unavailable")
         return artifact_payload(store, a)
+
+    @app.get("/api/artifacts/{key}/audio")
+    async def audio(key: str, role=Depends(user)):
+        a = store.artifacts.get(key)
+        if (
+            not a
+            or a["scope"] != PUBLIC
+            or a["kind"] != "Audio tour"
+            or not store.current(a)
+        ):
+            raise HTTPException(404, "Unavailable")
+        return Response(
+            await run_in_threadpool(render, a["body"]), media_type="audio/wav"
+        )
 
     @app.post("/api/artifacts/translate")
     async def translate(role=Depends(user)):

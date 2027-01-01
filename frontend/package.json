@@ -1,1 +1,24 @@
-{"name":"revokeai","private":true,"type":"module","scripts":{"build":"tsc --noEmit && vite build","dev":"vite","e2e":"node e2e.mjs"},"dependencies":{"react":"^19","react-dom":"^19","lucide-react":"^0.562.0","@fontsource-variable/inter":"^5"},"devDependencies":{"@types/react":"^19","@types/react-dom":"^19","typescript":"^5","vite":"^7","playwright":"1.61.0","prettier":"^3"}}
+{
+  "name": "revokeai",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && vite build",
+    "dev": "vite",
+    "e2e": "node e2e.mjs"
+  },
+  "dependencies": {
+    "react": "^19",
+    "react-dom": "^19",
+    "lucide-react": "^0.562.0",
+    "@fontsource-variable/inter": "^5"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "typescript": "^5",
+    "vite": "^7",
+    "playwright": "1.61.0",
+    "prettier": "^3"
+  }
+}

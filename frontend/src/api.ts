@@ -1,0 +1,143 @@
+export type Scope = "PUBLIC" | "PRIVATE_RESEARCH";
+export type Source = {
+  id: string;
+  title: string;
+  kind: string;
+  body: string;
+  origin: string | null;
+  policy: Record<Scope, boolean>;
+};
+export type Proof = { valid: string[]; roots: string[]; stamp: string };
+export type Claim = {
+  id: string;
+  label: string;
+  text: string;
+  review: string;
+  supports: {
+    id: string;
+    members: { id: string; quote: string; start: number; end: number }[];
+  }[];
+};
+export type Artifact = {
+  id: string;
+  kind: string;
+  body: string;
+  status: string;
+  generation: number;
+  scope: Scope;
+  proofs: Record<string, Proof>;
+  parent: string;
+};
+export type Impact = {
+  nodes: number;
+  edges: number;
+  supports: number;
+  retained: string[];
+  restored: string[];
+  blocked: string[];
+  replaced: string[];
+  artifacts: Record<string, string>;
+  changes: Record<string, { before: Proof; after: Proof }>;
+};
+export type Trace = {
+  base: number;
+  source_id: string;
+  views: Partial<Record<Scope, Impact>>;
+  cache: number;
+  allowed: boolean;
+  epoch: number;
+  at: string;
+  ms: number;
+  action: string;
+};
+export type Report = {
+  epoch: number;
+  at: string;
+  passed: number;
+  negative: number;
+  leaks: number;
+  expected: number;
+  retained: number;
+  mixed: number;
+  mixed_total: number;
+  over_refusal: number;
+  median_ms: number;
+  calls: number;
+  cases: {
+    category: string;
+    name: string;
+    actual: string;
+    expected: string;
+    passed: boolean;
+    ms: number;
+  }[];
+};
+export type Bench = {
+  at: string;
+  seed: number;
+  machine: string;
+  events: number;
+  rows: {
+    size: number;
+    incremental_ms: number;
+    full_ms: number;
+    nodes: number;
+    total_nodes: number;
+    mismatches: number;
+    supports: number;
+    changed: number;
+  }[];
+  document: { naive: number; grounded: number };
+};
+export type Data = {
+  epoch: number;
+  sources: Record<string, Source>;
+  claims: Record<string, Claim>;
+  views: Record<Scope, Record<string, Proof>>;
+  artifacts: Artifact[];
+  events: Trace[];
+  interview: string;
+  newspaper: string;
+  audit: Report | null;
+  benchmark: Bench | null;
+};
+export type Me = { role: string | null; mode: string; epoch: number };
+export type Answer = {
+  answer: string;
+  authorized_citations: { id: string; title: string }[];
+  answer_status: string;
+  policy_epoch: number;
+  mode: string;
+  latency_ms: number;
+  cached: boolean;
+  model_calls: number;
+};
+export type Work = (
+  job: () => Promise<void>,
+  success?: string,
+) => Promise<void>;
+export async function api<T>(url: string, body?: unknown): Promise<T> {
+  const response = await fetch("/api/" + url, {
+    cache: "no-store",
+    ...(body === undefined
+      ? {}
+      : {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-Revoke": "1" },
+          body: JSON.stringify(body),
+        }),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.detail || "Request failed");
+  return data;
+}
+export const scopes: Scope[] = ["PUBLIC", "PRIVATE_RESEARCH"];
+export const scopeName = (s: Scope) => (s === "PUBLIC" ? "Public" : "Research");
+export const date = (s: string) =>
+  new Date(s).toLocaleString("en-GB", {
+    month: "short",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });

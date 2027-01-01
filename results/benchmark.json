@@ -1,0 +1,137 @@
+{
+  "at": "2027-01-01T18:52:22.404503+00:00",
+  "machine": "Linux 6.6.114.1-microsoft-standard-WSL2 x86_64 · Python 3.14.8",
+  "seed": 2042,
+  "events": 25,
+  "mode": "offline",
+  "calls": 0,
+  "tokens": null,
+  "rows": [
+    {
+      "size": 100,
+      "total_nodes": 121,
+      "total_supports": 134,
+      "artifacts": 10,
+      "incremental_ms": 0.0174,
+      "full_ms": 0.1638,
+      "changed": 5,
+      "invalidated": 0,
+      "nodes": 7,
+      "edges": 11,
+      "supports": 8,
+      "full_p95": 0.228,
+      "incremental_p95": 0.0882,
+      "min_nodes": 3,
+      "max_nodes": 36,
+      "mismatches": 0,
+      "false_approvals": 0
+    },
+    {
+      "size": 1000,
+      "total_nodes": 1021,
+      "total_supports": 1334,
+      "artifacts": 100,
+      "incremental_ms": 0.1171,
+      "full_ms": 1.848,
+      "changed": 45,
+      "invalidated": 3,
+      "nodes": 50,
+      "edges": 93,
+      "supports": 78,
+      "full_p95": 2.5451,
+      "incremental_p95": 0.9796,
+      "min_nodes": 41,
+      "max_nodes": 401,
+      "mismatches": 0,
+      "false_approvals": 0
+    },
+    {
+      "size": 10000,
+      "total_nodes": 10021,
+      "total_supports": 13334,
+      "artifacts": 1000,
+      "incremental_ms": 1.7607,
+      "full_ms": 30.3746,
+      "changed": 487,
+      "invalidated": 33,
+      "nodes": 542,
+      "edges": 994,
+      "supports": 821,
+      "full_p95": 50.2157,
+      "incremental_p95": 10.2896,
+      "min_nodes": 490,
+      "max_nodes": 3790,
+      "mismatches": 0,
+      "false_approvals": 0
+    }
+  ],
+  "document": {
+    "naive": 0,
+    "grounded": 1
+  },
+  "audits": {
+    "initial": {
+      "epoch": 1,
+      "at": "2027-01-01T18:52:23.665881+00:00",
+      "passed": 17,
+      "negative": 7,
+      "leaks": 0,
+      "retained": 20,
+      "expected": 20,
+      "mixed": 2,
+      "mixed_total": 2,
+      "over_refusal": 0,
+      "median_ms": 0.05,
+      "calls": 0,
+      "cases": 17,
+      "response_ms": 0.344,
+      "model_calls": 0
+    },
+    "withdrawn": {
+      "epoch": 2,
+      "at": "2027-01-01T18:52:23.667642+00:00",
+      "passed": 17,
+      "negative": 16,
+      "leaks": 0,
+      "retained": 7,
+      "expected": 7,
+      "mixed": 2,
+      "mixed_total": 2,
+      "over_refusal": 0,
+      "median_ms": 0.026,
+      "calls": 0,
+      "cases": 17,
+      "response_ms": 0.056,
+      "model_calls": 0
+    },
+    "newspaper": {
+      "epoch": 3,
+      "at": "2027-01-01T18:52:23.669013+00:00",
+      "passed": 17,
+      "negative": 16,
+      "leaks": 0,
+      "retained": 13,
+      "expected": 13,
+      "mixed": 2,
+      "mixed_total": 2,
+      "over_refusal": 0,
+      "median_ms": 0.029,
+      "calls": 0,
+      "cases": 17,
+      "response_ms": 0.051,
+      "model_calls": 0
+    }
+  },
+  "commits": [
+    {
+      "ms": 0.9397,
+      "cache_cleared": 1,
+      "model_calls": 0
+    },
+    {
+      "ms": 0.1758,
+      "cache_cleared": 1,
+      "model_calls": 0
+    }
+  ]
+}
