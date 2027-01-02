@@ -16,6 +16,15 @@ fs.mkdirSync(dir, { recursive: true });
 const button = (p, name) => p.getByRole("button", { name, exact: true });
 const click = async (p, name) => button(p, name).click();
 async function shot(p, name) {
+  // Let entrance motion settle. The harbor scene loops forever, so skip endless animations.
+  await p.evaluate(() =>
+    Promise.allSettled(
+      document
+        .getAnimations()
+        .filter((a) => a.effect.getTiming().iterations !== Infinity)
+        .map((a) => a.finished),
+    ),
+  );
   await p.evaluate(() => document.fonts.ready);
   await p.mouse.move(1, 1);
   assert.equal(await p.locator(".toast.failure").count(), 0);

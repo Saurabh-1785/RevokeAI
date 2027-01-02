@@ -1,0 +1,501 @@
+/* Dawn over the harbor: night navy, sea teal, sunrise coral.
+   Coral and the long gradient belong to the brand. Data colors keep their meanings. */
+:root {
+  --action: linear-gradient(120deg, #07705f, #0b6377 60%, #1d5591);
+  --night: linear-gradient(190deg, #0c1a30, #0f2c41 58%, #0e4650);
+  --voyage:
+    radial-gradient(ellipse 46% 130% at 104% 118%, #f2937a4d, transparent 70%),
+    linear-gradient(112deg, #0d1d36, #0f3c50 52%, #10625f);
+  --washA: #2fc4a91f;
+  --washB: #ff9d8018;
+  --lift: 0 10px 26px #12324a1c;
+  --spring: cubic-bezier(0.2, 0.8, 0.25, 1);
+}
+button,
+.panel,
+.roles label,
+.node {
+  transition:
+    transform var(--duration) var(--spring),
+    box-shadow var(--duration),
+    border-color var(--duration),
+    background-color var(--duration);
+}
+
+/* Brand */
+.logo .mark {
+  width: 35px;
+  height: 35px;
+  margin-right: 11px;
+  border-radius: 10px;
+  box-shadow: 0 4px 16px #1fc8a945;
+}
+.markLetter {
+  stroke: #fff;
+  stroke-width: 4.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.markPiece {
+  fill: #ffb199;
+}
+.login .markLetter {
+  stroke-dasharray: 1;
+  animation: draw 900ms 150ms ease-out backwards;
+}
+.login .markPiece {
+  animation: release 620ms 900ms var(--spring) backwards;
+}
+.logo:hover .markPiece {
+  animation: release 620ms var(--spring);
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes release {
+  from {
+    opacity: 0;
+    transform: translate(-6px, -6px);
+  }
+}
+
+/* Harbor scene */
+.harbor {
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
+.cover .harbor {
+  height: 64%;
+}
+.wave {
+  animation: roll 19s linear infinite;
+}
+.wave.middle {
+  animation-duration: 13s;
+  animation-direction: reverse;
+}
+.wave.near {
+  animation-duration: 9s;
+}
+.ferry {
+  transform: translateX(300px);
+  animation: sail 80s -28s linear infinite;
+}
+.bob {
+  transform-origin: 75px 345px;
+  animation: bob 4.5s ease-in-out infinite alternate;
+}
+.smoke circle {
+  opacity: 0.4;
+  animation: puff 3.6s ease-out infinite;
+}
+.smoke circle:nth-child(2) {
+  opacity: 0.26;
+  animation-delay: 0.5s;
+}
+.smoke circle:nth-child(3) {
+  opacity: 0.14;
+  animation-delay: 1s;
+}
+.sunGlow {
+  transform-origin: 520px 300px;
+  animation: breathe 7s ease-in-out infinite alternate;
+}
+.login .sun {
+  animation: rise 2.2s var(--spring) backwards;
+}
+.glint {
+  opacity: 0.75;
+  animation: shimmer 2.8s ease-in-out infinite alternate;
+}
+@keyframes roll {
+  to {
+    transform: translateX(-800px);
+  }
+}
+@keyframes sail {
+  from {
+    transform: translateX(-190px);
+  }
+  to {
+    transform: translateX(980px);
+  }
+}
+@keyframes bob {
+  from {
+    transform: translateY(-2px) rotate(-0.7deg);
+  }
+  to {
+    transform: translateY(3px) rotate(0.9deg);
+  }
+}
+@keyframes puff {
+  from {
+    opacity: 0;
+    transform: translate(8px, 9px);
+  }
+  40% {
+    opacity: 0.5;
+  }
+  to {
+    opacity: 0;
+    transform: translate(-12px, -8px);
+  }
+}
+@keyframes breathe {
+  from {
+    transform: scale(0.93);
+  }
+  to {
+    transform: scale(1.09);
+  }
+}
+@keyframes rise {
+  from {
+    transform: translateY(70px);
+  }
+}
+@keyframes shimmer {
+  to {
+    opacity: 0.3;
+  }
+}
+
+/* Sign in */
+.cover {
+  background: linear-gradient(180deg, #0a1730, #103149 48%, #1b5a72);
+}
+.cover:before {
+  background: radial-gradient(#d9f4ff8c 0.9px, transparent 1.2px) 0 0/46px 46px;
+  mask-image: linear-gradient(200deg, #000, transparent 48%);
+}
+.cover small {
+  color: #dbe9ef;
+}
+.cover h1 em {
+  background: linear-gradient(95deg, #74ecd6, #c9efc0 55%, #ffc3a3);
+  background-clip: text;
+  color: transparent;
+  padding-right: 0.06em;
+}
+.coverCopy > *,
+.sign form > * {
+  animation: enter 620ms var(--spring) backwards;
+}
+.coverCopy > :nth-child(2),
+.sign form > :nth-child(2),
+.sign form > :nth-child(3) {
+  animation-delay: 80ms;
+}
+.coverCopy > :nth-child(3),
+.sign form > :nth-child(n + 4) {
+  animation-delay: 160ms;
+}
+.sign {
+  background:
+    radial-gradient(ellipse 70% 50% at 100% 0, var(--washA), transparent),
+    radial-gradient(ellipse 70% 50% at 0 100%, var(--washB), transparent);
+}
+.roles label:hover {
+  border-color: var(--teal);
+  transform: translateX(3px);
+}
+.roles label:has(:checked) {
+  box-shadow: 0 0 0 1px var(--teal);
+}
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+/* Shell */
+aside {
+  background: var(--night);
+}
+aside button {
+  position: relative;
+}
+aside button svg {
+  transition: transform var(--duration) var(--spring);
+}
+aside button:hover svg {
+  transform: translateX(2px);
+}
+aside button.active {
+  background: linear-gradient(95deg, #1b6a64cc, #17435a80) border-box;
+}
+aside button.active:before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 22%;
+  height: 56%;
+  width: 3px;
+  border-radius: 3px;
+  background: linear-gradient(#74ecd6, #ffb199);
+  animation: grow 320ms var(--spring);
+}
+.profile b {
+  background: linear-gradient(140deg, #16786d, #1d4a7c);
+  color: #fff;
+}
+@keyframes grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+.body {
+  min-height: 100dvh;
+  background:
+    radial-gradient(ellipse 60% 420px at 90% 66px, var(--washA), transparent),
+    radial-gradient(ellipse 45% 360px at 12% 66px, var(--washB), transparent);
+}
+.body:has(.workspace) {
+  background:
+    radial-gradient(ellipse 60% 420px at 90% 66px, var(--washA), transparent),
+    radial-gradient(ellipse 45% 360px at 12% 66px, var(--washB), transparent),
+    var(--paper);
+}
+.content {
+  animation: enter 380ms var(--spring) backwards;
+}
+.busy:before {
+  background: linear-gradient(90deg, #1fc8a9, #2b76b5, #ff9d80);
+}
+
+/* Actions */
+button.primary {
+  background: var(--action);
+  border-color: transparent;
+  background-origin: border-box;
+  background-size: 170% 100%;
+  transition:
+    transform var(--duration) var(--spring),
+    box-shadow var(--duration),
+    background-position 420ms;
+}
+button.primary:hover:not(:disabled) {
+  background: var(--action) 100% 0/170% 100% border-box;
+  box-shadow: 0 7px 18px #0b637740;
+  transform: translateY(-1px);
+}
+button.primary:active:not(:disabled) {
+  transform: translateY(1px);
+}
+button svg:last-child {
+  transition: transform var(--duration) var(--spring);
+}
+button.link:hover svg:last-child,
+button.primary:hover:not(:disabled) .lucide-arrow-right {
+  transform: translateX(4px);
+}
+.suggest button:hover svg {
+  transform: translate(3px, -3px);
+}
+
+/* Evidence pages */
+.stat strong {
+  font-variant-numeric: tabular-nums;
+  animation: enter 480ms var(--spring) backwards;
+}
+.stat:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--lift);
+}
+.stat .badgeIcon,
+.sign .badgeIcon {
+  background-image: linear-gradient(145deg, #ffffff61, transparent 70%);
+}
+.node:hover {
+  box-shadow: var(--lift);
+}
+.bar i {
+  transform-origin: left;
+  animation: fill 800ms var(--spring) backwards;
+}
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+.story {
+  --ink: #fff;
+  --muted: #d0dee7;
+  --teal: #7df0da;
+  --pine: #c3fbee;
+  --line: #ffffff38;
+  --surface: #0f2c41;
+  --focus: #fff;
+  background: var(--voyage) border-box;
+  color: var(--ink);
+  border-color: transparent;
+  box-shadow: 0 12px 30px #0f3c5033;
+  padding-block: 14px 18px;
+}
+.story .row strong {
+  color: var(--ink);
+  font-size: 15px;
+}
+.story li {
+  position: relative;
+}
+.story [aria-current] {
+  border-color: var(--line);
+}
+.story [aria-current]:before {
+  content: "";
+  position: absolute;
+  inset: -2px 0 auto;
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #74ecd6, #ffb199);
+  transform-origin: left;
+  animation: fill 900ms 150ms var(--spring) backwards;
+}
+
+/* Archive pages */
+.hero {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  min-height: 236px;
+  padding: 26px 30px;
+  margin-bottom: 26px;
+  background: linear-gradient(180deg, #0c1c36, #174e66);
+  box-shadow: var(--lift);
+}
+.hero:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, #0c1c36f2, #0c1c36c9 38%, transparent 72%);
+}
+.welcome .hero h2 {
+  color: #fff;
+  margin: 0;
+}
+.hero p {
+  color: #dbe9ef;
+  font-size: 15px;
+}
+.hero .harbor {
+  height: 135%;
+  bottom: -35%;
+}
+.welcome .suggest button {
+  padding-inline: 8px;
+}
+.welcome .suggest button:hover {
+  background: linear-gradient(90deg, var(--washA), transparent);
+}
+.prompt {
+  color: #fff;
+  border: 0;
+  background: linear-gradient(120deg, #07705f, #1d5591);
+  animation: enter 320ms var(--spring) backwards;
+}
+.answer {
+  animation: enter 420ms 60ms var(--spring) backwards;
+}
+.answer p > span {
+  animation: appear 520ms backwards;
+}
+.answer p > :nth-child(1) {
+  animation-delay: 160ms;
+}
+.answer p > :nth-child(2) {
+  animation-delay: 320ms;
+}
+.answer p > :nth-child(n + 3) {
+  animation-delay: 480ms;
+}
+.sourceCard {
+  animation: appear 160ms;
+}
+.composer:focus-within {
+  box-shadow:
+    0 0 0 3px var(--washA),
+    0 10px 26px var(--shade),
+    0 15px var(--paper);
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Overlays */
+dialog[open] {
+  animation: enter 280ms var(--spring);
+}
+dialog[open]::backdrop {
+  animation: appear 220ms;
+}
+dialog.drawer[open] {
+  animation: slide 320ms var(--spring);
+}
+@keyframes slide {
+  from {
+    transform: translateX(60px);
+    opacity: 0;
+  }
+}
+.toast {
+  animation: toast 320ms var(--spring);
+}
+@keyframes toast {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 18px);
+  }
+}
+
+@media (max-height: 830px) {
+  .hero {
+    min-height: 176px;
+  }
+}
+@media (max-width: 720px) {
+  .hero {
+    min-height: 168px;
+    padding: 18px 20px;
+  }
+  .hero:after {
+    background: linear-gradient(90deg, #0c1c36f2, #0c1c36b3 65%, #0c1c3640);
+  }
+  .cover .harbor {
+    height: 100%;
+  }
+  @keyframes slide {
+    from {
+      transform: translateY(60px);
+      opacity: 0;
+    }
+  }
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --action: linear-gradient(120deg, #70dfc7, #83d3e6 60%, #a4c7ff);
+    --washA: #2fc4a91c;
+    --washB: #ff9d8012;
+    --lift: 0 12px 28px #02091170;
+  }
+  .stat .badgeIcon,
+  .sign .badgeIcon {
+    background-image: linear-gradient(145deg, #ffffff1f, transparent 70%);
+  }
+}
+@media (forced-colors: active) {
+  .cover h1 em {
+    color: CanvasText;
+  }
+}

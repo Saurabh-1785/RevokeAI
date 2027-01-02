@@ -19,19 +19,18 @@ import {
   ArrowRight,
   KeyRound,
   Globe2,
-  Mic,
   BookOpen,
-  FileText,
   History,
   Database,
   LockKeyhole,
-  ScanLine,
   type LucideIcon,
   GraduationCap,
   GitCompareArrows,
 } from "lucide-react";
 import "@fontsource-variable/inter";
 import "./style.css";
+import "./theme.css";
+import { Harbor, Mark } from "./Brand";
 import { api, type Me, type Work } from "./api";
 import { Admin } from "./Admin";
 import { Workspace } from "./Workspace";
@@ -52,7 +51,7 @@ const pages: Record<string, LucideIcon> = {
 export function Logo() {
   return (
     <div className="logo">
-      <img src="/mark.svg" alt="" />
+      <Mark />
       Revoke<span>AI</span>
     </div>
   );
@@ -86,29 +85,7 @@ function Login({
             as permissions change.
           </p>
         </div>
-        <div className="orbit" aria-hidden="true">
-          {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="ring" style={{ inset: i * 55 }} />
-          ))}
-          {[Mic, FileText, BookOpen, Globe2, ScanLine, LockKeyhole].map(
-            (Icon, i) => (
-              <i
-                key={i}
-                style={{
-                  left:
-                    50 + Math.cos(i * 1.047 + 0.17) * (i % 2 ? 40 : 31) + "%",
-                  top:
-                    50 + Math.sin(i * 1.047 + 0.17) * (i % 2 ? 40 : 31) + "%",
-                }}
-              >
-                <Icon />
-              </i>
-            ),
-          )}
-          <i className="orb">
-            <ShieldCheck />
-          </i>
-        </div>
+        <Harbor />
         <small>RevokeAI &nbsp; / &nbsp; Revocable Intelligence</small>
       </section>
       <section className="sign">
@@ -488,7 +465,11 @@ function App() {
             </>
           )}
         </header>
-        <main className={"content " + (busy ? "busy" : "")} aria-busy={busy}>
+        <main
+          key={page}
+          className={"content " + (busy ? "busy" : "")}
+          aria-busy={busy}
+        >
           {admin &&
           ![
             "Public chat",

@@ -5,10 +5,10 @@ import {
   Landmark,
   ShieldCheck,
   FileText,
-  Ship,
 } from "lucide-react";
 import { api, type Answer, type Me, type Work } from "./api";
 import { Status } from "./Common";
+import { Harbor } from "./Brand";
 export function Refs({
   result,
   numbered = false,
@@ -242,8 +242,11 @@ export function Conversation({
           </p>
         ) : (
           <div className="welcome">
-            <Ship />
-            <h2>Ask the archive</h2>
+            <div className="hero">
+              <Harbor />
+              <h2>Ask the archive</h2>
+              <p>Each fact comes with its source.</p>
+            </div>
             <small>Suggested questions</small>
             <div className="suggest">
               {suggestions[purpose].map((q) => (

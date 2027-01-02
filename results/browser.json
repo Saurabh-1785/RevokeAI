@@ -61,11 +61,11 @@
   ],
   "consoleErrors": [],
   "networkErrors": [],
-  "responses": 215,
-  "checkedVisitorResponses": 8,
+  "responses": 282,
+  "checkedVisitorResponses": 17,
   "auditPassed": 40,
   "auditCases": 40,
   "privacyChecks": 39,
   "disclosures": 0,
-  "completed": "2027-01-02T03:25:11.436Z"
+  "completed": "2027-01-02T03:45:28.209Z"
 }
