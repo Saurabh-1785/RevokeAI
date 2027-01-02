@@ -164,10 +164,12 @@ function App() {
     [busy, setBusy] = useState(false),
     [notice, setNotice] = useState(""),
     [failure, setFailure] = useState("");
+  const applied = useRef<number | null>(null);
   const previous = useRef<Me | undefined>(undefined);
   const start = (m: Me) => {
     const old = previous.current;
     if (m.role !== old?.role) {
+      applied.current = null;
       go(
         m.role === "admin"
           ? "Overview"
@@ -368,7 +370,11 @@ function App() {
             "Classroom",
             "Public exhibit",
           ].includes(page) ? (
-            <Admin key={me.epoch} {...{ page, go, work, start, me, busy }} />
+            <Admin
+              applied={applied}
+              key={me.epoch}
+              {...{ page, go, work, start, me, busy }}
+            />
           ) : (
             <Workspace
               key={[page, me.role, me.epoch].join("-")}

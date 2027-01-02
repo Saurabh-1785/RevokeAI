@@ -1,4 +1,4 @@
-import { useRef, useState, useEffect, type ReactNode } from "react";
+import { type RefObject, useState, useEffect, type ReactNode } from "react";
 import {
   Globe2,
   LockKeyhole,
@@ -6,26 +6,15 @@ import {
   FileWarning,
   RotateCcw,
   ScanEye,
-  ArrowUpRight,
-  Plus,
-  Mic,
-  CalendarDays,
-  Newspaper,
-  Copy,
-  FileText,
   Languages,
-  Headphones,
-  MessageSquareText,
   CheckCircle2,
   GitBranch,
   History,
   Activity,
   Play,
-  BookOpen,
   Upload,
   ArrowRight,
   ShieldAlert,
-  Mail,
 } from "lucide-react";
 import {
   api,
@@ -43,6 +32,8 @@ import {
 import { Cards, Heading, Modal, Status } from "./Common";
 import { PlayButton } from "./Workspace";
 import { Compare } from "./Compare";
+import { Story } from "./Story";
+import { MapView, icon } from "./MapView";
 import { Letter } from "./Letter";
 
 const blocked = (s: string) =>
@@ -51,343 +42,6 @@ const blocked = (s: string) =>
     : ["PENDING", "STALE"].includes(s)
       ? "amber"
       : "green";
-const icon = (name: string) =>
-  ({
-    INTERVIEW: Mic,
-    TIMETABLE: CalendarDays,
-    NEWSPAPER: Newspaper,
-    DERIVED: Copy,
-    "Audio tour": Headphones,
-    "Spanish caption": Languages,
-    "Cached answer": MessageSquareText,
-    "Research notes": BookOpen,
-  })[name] || FileText;
-function Toggle({ scope, set }: { scope: Scope; set: (s: Scope) => void }) {
-  return (
-    <div className="toggle">
-      {scopes.map((s) => (
-        <button
-          key={s}
-          className={s === scope ? "selected" : ""}
-          onClick={() => set(s)}
-        >
-          {scopeName(s)}
-        </button>
-      ))}
-    </div>
-  );
-}
-function MapView({
-  d,
-  full,
-  go,
-}: {
-  d: Data;
-  full: boolean;
-  go: (p: string) => void;
-}) {
-  const [scope, set] = useState<Scope>("PUBLIC"),
-    [node, select] = useState("");
-  const scroller = useRef<HTMLDivElement>(null);
-  const view = d.views[scope],
-    impact = d.events[0]?.views?.[scope];
-  const sources = Object.values(d.sources),
-    claims = Object.values(d.claims),
-    arts = [
-      ...new Map(
-        d.artifacts.filter((a) => a.scope === scope).map((a) => [a.kind, a]),
-      ).values(),
-    ];
-  const cols = [
-    sources.map((x) => x.id),
-    claims.map((x) => x.id),
-    arts.map((x) => x.id),
-  ];
-  const height = Math.max(...cols.map((c) => c.length)) * 56 + 12;
-  const y = (i: number, id: string) =>
-    ((cols[i].indexOf(id) + 0.5) * height) / cols[i].length;
-  const art = (id: string) => d.artifacts.find((a) => a.id === id);
-  const label = (id: string) =>
-    d.sources[id]?.title || d.claims[id]?.label || art(id)?.kind;
-  const originEdges: [string, string, boolean][] = sources
-    .filter((s) => s.origin && d.sources[s.origin])
-    .map((s) => [s.origin!, s.id, !!view[s.id].stamp]);
-  const edges: [number, string, string, boolean, string][] = [];
-  claims.forEach((c) =>
-    c.supports.forEach((j) =>
-      j.members.forEach((m) =>
-        edges.push([
-          d.sources[m.id] ? 0 : 1,
-          m.id,
-          c.id,
-          view[c.id].valid.includes(j.id),
-          j.id + ":" + m.id,
-        ]),
-      ),
-    ),
-  );
-  arts.forEach((a) =>
-    Object.keys(a.proofs).forEach((k) =>
-      edges.push([1, k, a.id, a.status === "VALID", "art:" + k + ":" + a.id]),
-    ),
-  );
-  const focus = [
-    ...edges
-      .filter(([, a, b]) => a === node || b === node)
-      .flatMap(([, a, b]) => [a, b]),
-    ...originEdges
-      .filter(([a, b]) => a === node || b === node)
-      .flatMap(([a, b]) => [a, b]),
-  ];
-  const source = d.sources[node],
-    claim = d.claims[node],
-    artifact = art(node);
-  const newspaperEverAdded = d.events.some((e) => e.source_id === d.newspaper);
-  return (
-    <section className="panel map">
-      <div className="panelHead">
-        <h2>Evidence lineage</h2>
-        <div className="spacer" />
-        <Toggle
-          scope={scope}
-          set={(s) => {
-            set(s);
-            select("");
-          }}
-        />
-        {!full && (
-          <button
-            className="plain desktop"
-            aria-label="Expand graph"
-            onClick={() => go("Claim graph")}
-          >
-            <ArrowUpRight />
-          </button>
-        )}
-      </div>
-      <div className="scrollControls">
-        <button
-          className="link"
-          onClick={() => scroller.current?.scrollTo({ left: 0 })}
-        >
-          ← Sources
-        </button>
-        <button
-          className="link"
-          onClick={() =>
-            scroller.current?.scrollTo({ left: scroller.current.scrollWidth })
-          }
-        >
-          Artifacts →
-        </button>
-      </div>
-      <div className="graphScroll" ref={scroller}>
-        <div className="graph">
-          <div className="colheads">
-            {["Sources", "Claims", "Artifacts"].map((n, i) => (
-              <span key={n}>
-                {n} <small>{cols[i].length}</small>
-              </span>
-            ))}
-          </div>
-          <div className="canvas" style={{ height }}>
-            <svg
-              viewBox={"0 0 1000 " + height}
-              preserveAspectRatio="none"
-              width="100%"
-              height={height}
-            >
-              {originEdges.map(([fromId, toId, valid]) => {
-                const from = y(0, fromId),
-                  to = y(0, toId),
-                  hot = node === fromId || node === toId;
-                return (
-                  <path
-                    key={"origin:" + fromId + ":" + toId}
-                    d={`M0 ${from} C-22 ${from}, -22 ${to}, 0 ${to}`}
-                    stroke={hot ? "#0b9588" : valid ? "#b48a3e" : "#c8ced9"}
-                    strokeWidth={hot ? 2.5 : 1.75}
-                    opacity={node && !hot ? 0.22 : 1}
-                    fill="none"
-                    strokeDasharray="4 3"
-                  />
-                );
-              })}
-              {edges.map(([i, a, b, valid, edgeKey]) => {
-                const isClaimToClaim = i === 1 && !!d.claims[b];
-                if (isClaimToClaim) {
-                  const from = y(1, a),
-                    to = y(1, b),
-                    hot = node === a || node === b;
-                  return (
-                    <path
-                      key={edgeKey}
-                      d={`M370 ${from} C336 ${from}, 336 ${to}, 370 ${to}`}
-                      stroke={hot ? "#0b9588" : valid ? "#79beaf" : "#c8ced9"}
-                      strokeWidth={hot ? 2.5 : 1.5}
-                      opacity={node && !hot ? 0.22 : 1}
-                      fill="none"
-                      strokeDasharray={valid ? "" : "4 4"}
-                    />
-                  );
-                }
-                const x = 260 + i * 370,
-                  from = y(i, a),
-                  to = y(i + 1, b),
-                  hot = node === a || node === b;
-                return (
-                  <path
-                    key={edgeKey}
-                    d={`M${x} ${from} C${x + 60} ${from},${x + 50} ${to},${x + 110} ${to}`}
-                    stroke={hot ? "#0b9588" : valid ? "#79beaf" : "#c8ced9"}
-                    strokeWidth={hot ? 2.5 : 1.5}
-                    opacity={node && !hot ? 0.22 : 1}
-                    fill="none"
-                    strokeDasharray={valid ? "" : "4 4"}
-                  />
-                );
-              })}
-            </svg>
-            {cols.map((ids, i) =>
-              ids.map((id) => {
-                const a = art(id),
-                  src = d.sources[id],
-                  c = d.claims[id],
-                  ok = a ? a.status === "VALID" : !!view[id].stamp;
-                const Icon =
-                  i === 1 ? GitBranch : icon(src?.kind || a?.kind || "");
-                const pending =
-                  c?.review === "PENDING" ||
-                  (src?.id === d.newspaper &&
-                    !src.policy[scope] &&
-                    !newspaperEverAdded);
-                const changed = impact?.changes[id] || impact?.artifacts[id];
-                const status = ok
-                  ? "Allowed"
-                  : pending
-                    ? "Pending"
-                    : a?.status || "Blocked";
-                return (
-                  <button
-                    title={label(id) + " · " + status}
-                    key={id}
-                    className={
-                      "node col" +
-                      i +
-                      (node === id ? " picked" : "") +
-                      (changed ? " changed" : "") +
-                      (!ok ? " denied" : "")
-                    }
-                    style={{
-                      left: i * 37 + "%",
-                      top: y(i, id),
-                      opacity:
-                        node && node !== id && !focus.includes(id) ? 0.52 : 1,
-                    }}
-                    onClick={() => select(node === id ? "" : id)}
-                  >
-                    <Icon />
-                    <span>{label(id)}</span>
-                    <i
-                      className={
-                        ok
-                          ? "ok"
-                          : pending || status === "STALE"
-                            ? "paused"
-                            : "off"
-                      }
-                      aria-label={status}
-                    />
-                  </button>
-                );
-              }),
-            )}
-          </div>
-        </div>
-      </div>
-      <div className="legend">
-        <span>
-          <i className="ok" />
-          Allowed
-        </span>
-        <span>
-          <i className="off" />
-          Blocked
-        </span>
-        <span>
-          <i className="paused" />
-          Pending / stale
-        </span>
-        {impact && <span>◆ Changed</span>}
-        <div className="spacer" />
-        Select a node to inspect
-      </div>
-      {node && (
-        <div className="inspect">
-          <strong>{label(node)}</strong>
-          {source && (
-            <>
-              <p>{source.body}</p>
-              <p>
-                {source.origin
-                  ? "Copied from " +
-                    label(source.origin) +
-                    (view[node].roots.length
-                      ? " (root: " +
-                        view[node].roots.map(label).join(", ") +
-                        ")"
-                      : "")
-                  : "Independent source"}{" "}
-                · {scopeName(scope)} label{" "}
-                {source.policy[scope] ? "allowed" : "off"} · Effective access{" "}
-                {view[node].stamp ? "allowed" : "blocked"}
-              </p>
-            </>
-          )}
-          {claim && (
-            <>
-              <p>{claim.text}</p>
-              {claim.supports.map((j, i) => (
-                <div key={j.id} className="proof">
-                  {i > 0 && <small>OR</small>}{" "}
-                  {j.members.map((m) => label(m.id)).join(" AND ")}{" "}
-                  <Status
-                    tone={view[node].valid.includes(j.id) ? "green" : "red"}
-                  >
-                    {view[node].valid[0] === j.id
-                      ? "Selected"
-                      : view[node].valid.includes(j.id)
-                        ? "Alternative"
-                        : "Blocked"}
-                  </Status>
-                </div>
-              ))}
-              <p>
-                {view[node].valid.length} valid supports · Roots{" "}
-                {view[node].roots.map(label).join(", ") || "—"}
-              </p>
-            </>
-          )}
-          {artifact && (
-            <>
-              <p>
-                {artifact.status} · Epoch {artifact.generation} ·{" "}
-                {artifact.parent
-                  ? "Derived from " + label(artifact.parent)
-                  : "Direct generation"}
-              </p>
-              {Object.entries(artifact.proofs).map(([id, p]) => (
-                <p key={id}>
-                  {label(id)} ← {p.roots.map(label).join(" + ")}
-                </p>
-              ))}
-            </>
-          )}
-        </div>
-      )}
-    </section>
-  );
-}
 function Audit({ r, run }: { r: Report | null; run: () => void }) {
   return (
     <>
@@ -767,6 +421,7 @@ type Change = {
   stage?: boolean;
 };
 export function Admin({
+  applied,
   page,
   go,
   work,
@@ -774,6 +429,7 @@ export function Admin({
   me,
   busy,
 }: {
+  applied: RefObject<number | null>;
   page: string;
   go: (p: string) => void;
   work: Work;
@@ -781,6 +437,7 @@ export function Admin({
   me: Me;
   busy: boolean;
 }) {
+  const [collapsed, collapse] = useState(false);
   const [data, setData] = useState<Data>(),
     [modal, show] = useState(""),
     [selected, pick] = useState(""),
@@ -814,7 +471,17 @@ export function Admin({
     work(async () => {
       setModalError("");
       try {
-        await api("admin/" + url, body);
+        const result = await api<Trace>("admin/" + url, body);
+        if (
+          url === "consent/apply" &&
+          result.epoch &&
+          Object.keys(result.views).length
+        ) {
+          applied.current = result.epoch;
+          go("Overview");
+          start({ ...me, epoch: result.epoch });
+          return;
+        }
       } catch (error) {
         if (modal)
           setModalError(
@@ -835,7 +502,6 @@ export function Admin({
     });
   const count = (s: Scope) =>
     Object.keys(d.claims).filter((k) => d.views[s][k].stamp).length;
-  const staged = !d.sources[d.newspaper].policy.PUBLIC;
   const close = () => {
     show("");
     setModalError("");
@@ -895,7 +561,7 @@ export function Admin({
           title="Claim graph"
           sub="Select a claim to compare evidence and inspect the chosen proof."
         />
-        <MapView {...{ d, go }} full />
+        <MapView {...{ d, go, applied }} full />
       </>
     );
   else if (page === "Before & after") body = <Compare {...{ work, busy }} />;
@@ -1054,37 +720,37 @@ export function Admin({
       <>
         <Heading
           title="Consent overview"
-          sub="Monitor access and trace how permissions affect the archive."
+          sub="When permission changes, each sentence needs a source that still allows it."
         >
           <button onClick={() => show("reset")}>
             <RotateCcw />
             Reset demo
           </button>
-          <button onClick={() => show("letter")}>
-            <Mail />
-            Read consent letter
-          </button>
-          {staged && (
-            <button
-              className="primary"
-              onClick={() =>
-                simulate({
-                  source_id: d.newspaper,
-                  audience: "PUBLIC",
-                  allowed: true,
-                  stage: true,
-                })
-              }
-            >
-              <Plus />
-              Add newspaper
-            </button>
-          )}
         </Heading>
+        <Story
+          d={d}
+          go={go}
+          collapsed={collapsed}
+          toggle={() => collapse(!collapsed)}
+          letter={() => show("letter")}
+          newspaper={() =>
+            simulate({
+              source_id: d.newspaper,
+              audience: "PUBLIC",
+              allowed: true,
+              stage: true,
+            })
+          }
+        />
         <Cards
           items={[
             [Globe2, "Public claims", count("PUBLIC"), "green"],
-            [LockKeyhole, "Research claims", count("PRIVATE_RESEARCH"), "blue"],
+            [
+              LockKeyhole,
+              "Research claims",
+              count("PRIVATE_RESEARCH"),
+              "purple",
+            ],
             [
               FileWarning,
               "Inactive editions",
@@ -1095,12 +761,16 @@ export function Admin({
               ShieldCheck,
               "Audit passed",
               audit ? audit.passed + " / " + audit.cases.length : "Not run",
-              "purple",
+              audit
+                ? audit.passed === audit.cases.length
+                  ? "green"
+                  : "red"
+                : "neutral",
             ],
           ]}
         />
         <div className="split">
-          <MapView {...{ d, go }} full={false} />
+          <MapView {...{ d, go, applied }} full={false} />
           <div>
             {control}
             <section className="panel auditlink">

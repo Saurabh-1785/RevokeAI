@@ -6,6 +6,7 @@
     "public-before",
     "letter",
     "preview",
+    "withdrawal",
     "public-after",
     "research",
     "classroom",
@@ -24,11 +25,11 @@
   ],
   "consoleErrors": [],
   "networkErrors": [],
-  "responses": 137,
+  "responses": 146,
   "checkedVisitorResponses": 10,
   "auditPassed": 40,
   "auditCases": 40,
   "privacyChecks": 39,
   "disclosures": 0,
-  "completed": "2027-01-02T00:48:50.870Z"
+  "completed": "2027-01-02T01:07:03.442Z"
 }

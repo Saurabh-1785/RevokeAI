@@ -12,6 +12,8 @@ Withdraw the interview and the ferry still departs at 06:00 according to the tim
 
 ![Consent and evidence dashboard](results/screenshots/overview.png)
 
+On **Overview**, follow Lina’s story from the original archive to **Compare answers**. Preview each change before applying it. The graph highlights the affected records and names the new source for a surviving fact. The summary uses the selected audience’s event trace. Reduced motion shows the result immediately.
+
 ## How it answers the problem statement
 
 | The problem asks | RevokeAI | See it in |

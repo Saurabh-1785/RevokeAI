@@ -107,6 +107,12 @@ async function epoch(p, n) {
 try {
   const a = await login("admin", "manage-local");
   await a.locator(".map").waitFor();
+  const step = async (name) =>
+    a.locator(".story [aria-current=step]").getByText(name).waitFor();
+  await step("Original archive");
+  await click(a, "Hide guide");
+  assert.equal(await a.locator(".story ol").count(), 0);
+  await click(a, "Show guide");
   await shot(a, "overview");
   await a.locator(".node").filter({ hasText: "Ferry departure" }).click();
   await a.getByText("2 valid supports", { exact: false }).waitFor();
@@ -141,6 +147,15 @@ try {
   await button(v, "Stop").waitFor();
   await click(a, "Apply change");
   await epoch(a, 2);
+  await step("Newspaper arrives");
+  await a.locator(".propagating .switched").waitFor();
+  await a.locator(".propagating").waitFor({ state: "detached" });
+  await a
+    .locator(".changeSummary")
+    .getByText(/Ferry timetable/)
+    .waitFor();
+  await a.evaluate(() => window.scrollTo(0, 0));
+  await shot(a, "withdrawal");
   await epoch(v, 2);
   capture = true;
   for (const path of ["/api/public/sources", "/api/artifacts"]) {
@@ -233,9 +248,17 @@ try {
   await click(a, "Rebuild public set");
   await a.getByText("Public artifacts regenerated").waitFor();
   await click(a, "Overview");
+  await a.emulateMedia({ reducedMotion: "reduce" });
   await click(a, "Add newspaper");
   restored = true;
   await click(a, "Apply change");
+  await step("See the proof");
+  assert.equal(await a.locator(".propagating").count(), 0);
+  await a
+    .locator(".changeSummary")
+    .getByText(/restored/)
+    .waitFor();
+  await a.emulateMedia({ reducedMotion: "no-preference" });
   await epoch(v, 3);
   const c = await ask(v, mixed);
   assert.match(c.answer, /blue ribbons/);
@@ -337,6 +360,7 @@ try {
   await click(a, "Confirm reset");
   await epoch(a, 8);
   await a.locator(".map").waitFor();
+  await step("Original archive");
   await a.setViewportSize({ width: 1280, height: 800 });
   await shot(a, "laptop");
   await a.setViewportSize({ width: 390, height: 844 });
