@@ -6,7 +6,7 @@ Ask the same visitor question three times. Pause after each answer so the judges
 
 ## Before recording
 
-Open the [running release](http://127.0.0.1:8131/) or run `bash scripts/start.sh` and open [port 8000](http://127.0.0.1:8000/). Use one address in three separate browser profiles. Regular tabs share a login. Keep **Offline** visible in the admin window and use a viewport of at least 1440 × 780.
+Run `bash scripts/start.sh`, or `powershell -ExecutionPolicy Bypass -File scripts/start.ps1` on Windows, then open [port 8000](http://127.0.0.1:8000/). Use one address in three separate browser profiles. Regular tabs share a login. Keep **Offline** visible in the admin window and use a viewport of at least 1440 × 780.
 
 | Window | Account | Password | Start on |
 |---|---|---|---|
