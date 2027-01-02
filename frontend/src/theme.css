@@ -476,7 +476,8 @@ dialog.drawer[open] {
     min-height: 320px;
   }
   .cover .harbor {
-    height: 52%;
+    height: 58%;
+    mask-image: linear-gradient(transparent, #000 42%);
   }
   @keyframes slide {
     from {
