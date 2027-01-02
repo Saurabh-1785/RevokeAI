@@ -8,7 +8,7 @@ A local museum archive that can withdraw a speaker’s permission, explain which
 
 Withdraw the interview and the ferry still departs at 06:00 according to the timetable. A copied report loses its authority with the interview. An independent newspaper later restores the fact that the crowd carried blue ribbons. The reason stays private.
 
-[2-minute demo](DEMO.md) · [Side-by-side frontend review](results/UI_REVIEW.html) · [Judge questions](JUDGES_QA.md) · [Final audit](FINAL_AUDIT.md) · [Build status](BUILD_STATUS.md)
+[2-minute demo](DEMO.md) · [FAQ](FAQ.md) · [Benchmark report](results/BENCHMARK.md)
 
 ![Consent and evidence dashboard](results/screenshots/overview.png)
 

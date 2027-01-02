@@ -9,3 +9,11 @@ dist/
 *.sqlite*
 *.log
 test-results/
+
+# Internal handoff, build logs and audit drafts
+CLAUDE_HANDOFF.md
+AUDIT_REPORT.md
+FINAL_AUDIT.md
+BUILD_STATUS.md
+results/UI_REVIEW.html
+results/baseline/

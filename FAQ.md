@@ -1,4 +1,4 @@
-# RevokeAI · Questions from judges
+# RevokeAI · FAQ
 
 ### Why does the museum need a graph?
 
