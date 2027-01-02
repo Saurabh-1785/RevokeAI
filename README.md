@@ -7,10 +7,11 @@
 **When permission changes, each sentence survives only if it still has an allowed source.**
 
 [![Live demo](https://img.shields.io/badge/Live_demo-revokeai.onrender.com-0b6377)](https://revokeai.onrender.com)
+[![AWS](https://img.shields.io/badge/AWS-Lightsail-1d5591)](https://revokeai.t2fy5qxg7vacp.eu-central-1.cs.amazonlightsail.com/)
 [![Tests](https://github.com/Saurabh-1785/RevokeAI/actions/workflows/ci.yml/badge.svg)](https://github.com/Saurabh-1785/RevokeAI/actions/workflows/ci.yml)
 ![HackOrbit PS 02](https://img.shields.io/badge/HackOrbit-PS_02-ef8f74)
 
-[**Try it live**](https://revokeai.onrender.com) · [Demo script](DEMO.md) · [Judge questions](JUDGES_QA.md) · [Technical guide](docs/TECHNICAL.md)
+[**Try it live**](https://revokeai.onrender.com) · [**AWS deployment**](https://revokeai.t2fy5qxg7vacp.eu-central-1.cs.amazonlightsail.com/) · [Demo script](DEMO.md) · [Judge questions](JUDGES_QA.md) · [Technical guide](docs/TECHNICAL.md)
 
 <a href="https://revokeai.onrender.com"><img src="results/screenshots/sign-in.png" alt="RevokeAI sign-in page with a ferry crossing a harbor at dawn"></a>
 
@@ -55,6 +56,8 @@ The name filter fails because the captions, audio script and copied report repea
 ## Try it in two minutes
 
 Open the **[live demo](https://revokeai.onrender.com)**. Pick a role and select **Sign in**. The password `123456` is already filled in. The free server sleeps when idle, so the first visit can take a minute.
+
+The same app also runs on **[AWS Lightsail](https://revokeai.t2fy5qxg7vacp.eu-central-1.cs.amazonlightsail.com/)**, which has its own sign-in passwords.
 
 1. **Administrator → Overview.** Follow **Lina's story** across the top of the page.
 2. **Read consent letter → Read letter → Preview this change → Apply change.** Watch the ferry departure switch to the timetable.
