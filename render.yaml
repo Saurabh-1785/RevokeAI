@@ -1,0 +1,11 @@
+# One free web service: FastAPI serves both the API and the built React client.
+services:
+  - type: web
+    name: revokeai
+    runtime: docker
+    plan: free
+    branch: main
+    numInstances: 1
+    envVars:
+      - key: REVOKE_COOKIE_SECURE
+        value: "true"

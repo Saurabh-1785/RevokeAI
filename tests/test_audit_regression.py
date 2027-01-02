@@ -607,3 +607,14 @@ def test_deployment_env_hosts_secure_cookie_and_passwords(monkeypatch):
     out = c.post("/api/auth/logout", json={})
     assert out.status_code == 200
     assert "secure" in out.headers.get("set-cookie", "").lower()
+
+
+def test_render_hostname_is_the_only_extra_host(monkeypatch):
+    monkeypatch.delenv("REVOKE_ALLOWED_HOSTS", raising=False)
+    monkeypatch.setenv("RENDER_EXTERNAL_HOSTNAME", "revokeai-demo.onrender.com")
+    c = TestClient(create_app(":memory:"))
+    for host, status in [
+        ("revokeai-demo.onrender.com", 200),
+        ("other.onrender.com", 400),
+    ]:
+        assert c.get("/api/health", headers={"host": host}).status_code == status

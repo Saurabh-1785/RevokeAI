@@ -103,7 +103,10 @@ def create_app(path=None, provider=None):
     )
     extra_hosts = [
         h.strip().removeprefix("https://").removeprefix("http://").strip("/")
-        for h in os.getenv("REVOKE_ALLOWED_HOSTS", "").split(",")
+        for h in [
+            *os.getenv("REVOKE_ALLOWED_HOSTS", "").split(","),
+            os.getenv("RENDER_EXTERNAL_HOSTNAME", ""),  # Set by Render
+        ]
         if h.strip()
     ]
     app.add_middleware(
