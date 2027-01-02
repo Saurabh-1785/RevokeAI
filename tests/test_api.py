@@ -13,9 +13,9 @@ from backend.main import create_app
 def client(app, role="admin"):
     c = TestClient(app, headers={"x-revoke": "1"})
     password = {
-        "admin": "manage-local",
-        "visitor": "visit-local",
-        "staff": "study-local",
+        "admin": "123456",
+        "visitor": "123456",
+        "staff": "123456",
     }[role]
     assert c.post(
         "/api/auth/login", json=dict(username=role, password=password)
@@ -400,7 +400,7 @@ def test_two_updates_one_epoch():
             ) as client:
                 login = await client.post(
                     "/api/auth/login",
-                    json={"username": "admin", "password": "manage-local"},
+                    json={"username": "admin", "password": "123456"},
                 )
                 assert login.is_success
                 await gate.wait()

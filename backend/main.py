@@ -92,9 +92,9 @@ def create_app(path=None, provider=None):
     signer = URLSafeTimedSerializer(secrets.token_hex(32))
     release = asyncio.Lock()
     passwords = {
-        "visitor": os.getenv("REVOKE_VISITOR_PASSWORD") or "visit-local",
-        "staff": os.getenv("REVOKE_STAFF_PASSWORD") or "study-local",
-        "admin": os.getenv("REVOKE_ADMIN_PASSWORD") or "manage-local",
+        "visitor": os.getenv("REVOKE_VISITOR_PASSWORD") or "123456",
+        "staff": os.getenv("REVOKE_STAFF_PASSWORD") or "123456",
+        "admin": os.getenv("REVOKE_ADMIN_PASSWORD") or "123456",
     }
     cookie_secure = os.getenv("REVOKE_COOKIE_SECURE", "").strip().lower() in (
         "1",

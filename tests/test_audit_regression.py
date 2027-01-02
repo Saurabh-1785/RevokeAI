@@ -30,7 +30,7 @@ from backend.store import Store
 
 def login(app, role="admin"):
     c = TestClient(app, headers={"x-revoke": "1"})
-    pw = {"admin": "manage-local", "staff": "study-local", "visitor": "visit-local"}[
+    pw = {"admin": "123456", "staff": "123456", "visitor": "123456"}[
         role
     ]
     assert c.post("/api/auth/login", json=dict(username=role, password=pw)).is_success
@@ -245,7 +245,7 @@ def test_security_headers_and_http_method_hardening():
         raw_client.post(
             "/api/auth/login",
             headers={"x-revoke": "1", "origin": "null"},
-            json={"username": "admin", "password": "manage-local"},
+            json={"username": "admin", "password": "123456"},
         ).status_code
         == 403
     )
@@ -583,7 +583,7 @@ def test_deployment_env_hosts_secure_cookie_and_passwords(monkeypatch):
     assert (
         c.post(
             "/api/auth/login",
-            json={"username": "admin", "password": "manage-local"},
+            json={"username": "admin", "password": "123456"},
         ).status_code
         == 401
     )

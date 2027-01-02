@@ -67,7 +67,7 @@ function Login({
   busy: boolean;
 }) {
   const [username, setUser] = useState("admin"),
-    [password, setPass] = useState("");
+    [password, setPass] = useState("123456");
   return (
     <main className="login">
       <section className="cover">
@@ -150,10 +150,7 @@ function Login({
                   name="account"
                   value={value}
                   checked={username === value}
-                  onChange={() => {
-                    setUser(value);
-                    setPass("");
-                  }}
+                  onChange={() => setUser(value)}
                 />
                 <span>
                   <b>{name}</b>
@@ -173,6 +170,9 @@ function Login({
               placeholder="Enter demo password"
             />
           </label>
+          <p className="demoPassword">
+            Demo password <b>123456</b> is filled in for every account.
+          </p>
           <button className="primary wide" disabled={busy}>
             Sign in <ArrowRight />
           </button>

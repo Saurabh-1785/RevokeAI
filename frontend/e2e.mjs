@@ -113,7 +113,7 @@ async function login(role, password, width = 1440) {
   await p.goto(base);
   await p.locator(`input[value="${role}"]`).check();
   if (role === "admin") await shot(p, "sign-in");
-  await p.getByLabel("Password").fill(password);
+  assert.equal(await p.getByLabel("Password").inputValue(), password);
   await click(p, "Sign in");
   await p.locator("header").waitFor();
   return p;
@@ -175,7 +175,7 @@ async function epoch(p, n) {
     .waitFor();
 }
 try {
-  const a = await login("admin", "manage-local");
+  const a = await login("admin", "123456");
   await a.locator(".map").waitFor();
   const step = async (name) =>
     a.locator(".story [aria-current=step]").getByText(name).waitFor();
@@ -223,7 +223,7 @@ try {
   await click(a, "Preview revocation");
   await click(a, "Cancel");
   await epoch(a, 1);
-  const v = await login("visitor", "visit-local");
+  const v = await login("visitor", "123456");
   for (const path of [
     "before-after",
     "private-research",
@@ -246,7 +246,7 @@ try {
   assert((await ask(v, mixed, true)).cached);
   assert.equal(await v.locator(".answer").count(), 2);
   await shot(v, "public-before");
-  const history = await login("visitor", "visit-local");
+  const history = await login("visitor", "123456");
   await shot(history, "visitor-home");
   const first = await ask(history, prompt);
   assert.match(first.answer, /captain/);
@@ -270,7 +270,7 @@ try {
   await click(v, "Artifacts");
   assert.equal(await v.locator(".answer,.sourceCard").count(), 0);
   await button(v, "Play tour").waitFor();
-  const staff = await login("staff", "study-local");
+  const staff = await login("staff", "123456");
   // Apply the withdrawal from the speaker's own words.
   await click(a, "Read consent letter");
   await click(a, "Read letter");

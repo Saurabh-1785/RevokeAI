@@ -59,11 +59,11 @@ Open **http://127.0.0.1:8000/**. If the port is occupied, run `REVOKE_PORT=8131 
 
 | Select account | API username | Local demo password | Scope |
 |---|---|---|---|
-| Administrator | admin | manage-local | Consent, privileged graph, imports, artifacts and evaluation |
-| Museum staff | staff | study-local | Research and public exhibit |
-| Public visitor | visitor | visit-local | Public chat and authorized editions |
+| Administrator | admin | 123456 | Consent, privileged graph, imports, artifacts and evaluation |
+| Museum staff | staff | 123456 | Research and public exhibit |
+| Public visitor | visitor | 123456 | Public chat and authorized editions |
 
-These are documented synthetic demo accounts. Keep the service local. Use separate browser profiles for simultaneous roles. Sessions are signed, HTTP-only, SameSite Strict and expire after eight hours or a server restart. Logging out removes the session on the server. The server accepts same-origin JSON writes with a custom header. Conversations live in memory and clear on navigation, logout or a detected policy change. Select a citation number to see exactly which sentence it supports. Public chat and exhibit pages avoid echoing free-form questions because a question can itself contain a private detail. Staff can expand **Technical details** for routing and timing.
+These are documented synthetic demo accounts. The sign-in page fills in the shared password. Set `REVOKE_ADMIN_PASSWORD`, `REVOKE_STAFF_PASSWORD` and `REVOKE_VISITOR_PASSWORD` before exposing the app publicly. Keep the service local. Use separate browser profiles for simultaneous roles. Sessions are signed, HTTP-only, SameSite Strict and expire after eight hours or a server restart. Logging out removes the session on the server. The server accepts same-origin JSON writes with a custom header. Conversations live in memory and clear on navigation, logout or a detected policy change. Select a citation number to see exactly which sentence it supports. Public chat and exhibit pages avoid echoing free-form questions because a question can itself contain a private detail. Staff can expand **Technical details** for routing and timing.
 
 ### Release evidence
 

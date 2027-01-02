@@ -139,7 +139,7 @@ Times cover in-memory proof evaluation and artifact invalidation detection (excl
 2. **Retrieval scope:** Intent matching uses deterministic keyword rules (EN/ES) for the museum fixture plus lexical token overlap for approved imported claims; arbitrary open-domain paraphrases outside fixture vocabulary safely return `unavailable` rather than semantic recall.
 3. **Spanish/audio coverage:** Templates and eSpeak NG narration cover the fixture claims only; imported claims have no automatic translation.
 4. **Application-level access control only:** Does not perform model weight unlearning or provide formal universal noninterference. Already-delivered bytes, screenshots, or heard audio cannot be recalled. Browser epoch polling (1.2s) can lag in inactive tabs.
-5. **Single-worker local deployment:** Demo credentials (`manage-local`, `study-local`, `visit-local`) are synthetic loopback fixtures; SQLite + in-memory locks/sessions assume one Uvicorn worker.
+5. **Single-worker local deployment:** The shared demo password (`123456`) is a synthetic loopback fixture; SQLite + in-memory locks/sessions assume one Uvicorn worker.
 6. **Assistive copy detection:** Exact duplicate rejection and sentence/token overlap warnings assist human reviewers; paraphrases or semantic copying still require human provenance verification.
 
 ---

@@ -361,6 +361,14 @@ em {
   margin-top: 26px;
   font-size: 15px;
 }
+.sign p.demoPassword {
+  margin: 10px 0 18px;
+  font-size: 14px;
+}
+.demoPassword b {
+  color: var(--teal);
+  user-select: all;
+}
 .sign p.hint {
   margin: 24px auto 0;
   text-align: center;

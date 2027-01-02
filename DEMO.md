@@ -10,9 +10,9 @@ Run `bash scripts/start.sh`, or `powershell -ExecutionPolicy Bypass -File script
 
 | Window | Account | Password | Start on |
 |---|---|---|---|
-| Admin | Administrator | `manage-local` | Overview |
-| Visitor | Public visitor | `visit-local` | Public chat |
-| Staff | Museum staff | `study-local` | Private research |
+| Admin | Administrator | `123456` | Overview |
+| Visitor | Public visitor | `123456` | Public chat |
+| Staff | Museum staff | `123456` | Private research |
 
 Start with **4 public claims** and **Harbor Gazette** pending. For a repeat rehearsal, use **Overview → Reset demo → Confirm reset** on a disposable archive. This clears imports and history.
 
