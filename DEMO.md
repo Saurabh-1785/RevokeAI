@@ -31,19 +31,23 @@ Speak only the last column. Switch windows while speaking. Let the judges hear a
 | 0:56–1:08 | **Visitor → Public chat**. Repeat the question. Pause. | **Partial**, **06:00**, one timetable citation. | “Same question. Six o’clock survives. The answer makes no claim about the ribbons and gives no hint about Lina.” |
 | 1:08–1:28 | **Staff → Private research**. Click “Which interview mentioned the ribbons?” Switch to **Public exhibit**. Click the translation suggestion, **Generate Spanish caption**, then **Play tour**. | Lina’s interview in research. Only “El ferry salió a las 06:00.” in the exhibit. | “Lina still allows private research. Watch what happens when that same employee prepares a public exhibit. RevokeAI builds the Spanish caption and tour from the timetable alone.” |
 | 1:28–1:44 | **Admin → Overview → Add newspaper → Apply change**. **Visitor**. Repeat the question once more. | Two citations. Point to **Ferry timetable**, then **Harbor Gazette**. | “The Gazette independently confirms that people carried blue ribbons. Now the time and the ribbons are public. The reason stays private. Lina’s interview is still off public display.” |
-| 1:44–2:00 | **Admin → Audit lab**. Show the automatic result. Switch to the saved benchmark tab. | Live pass count, then the saved 10,000-claim row. | “Each consent change triggers 35 checks. In our saved benchmark, updating only affected records took about two milliseconds versus 31 for the full graph. Both reached the same result.” |
+| 1:44–2:00 | **Admin → Audit lab**. Show the automatic result. Switch to the saved benchmark tab. | Live pass count, then the saved 10,000-claim row. | “Each consent change triggers 40 checks. In our saved benchmark, updating only affected records took about four milliseconds versus 65 for the full graph. Both reached the same result.” |
 
 ## If judges want a closer look
 
 **What makes the graph useful?** Select **Ferry departure**, then **Corroborated account**. Either source proves the departure time. Saying the interview and timetable *agree* requires permission to use both. The graph tracks these two different evidence requirements for each audience.
 
-**Where is the AI?** Point to **Offline**. “This demo retrieves approved facts and uses fixed wording. A configured model can suggest exact quotes for human review or reorder approved public facts. The server decides which evidence is allowed before a model sees it.” The provider integration was tested with simulated replies.
+**Where is the AI?** Point to **Offline**. “This demo retrieves approved facts and uses fixed wording. A configured model can suggest exact quotes for human review reorder approved public facts, or match a reworded question to them. The server decides which evidence is allowed before a model sees it.” The provider integration was tested with simulated replies.
 
-**Could a model invent a fact or citation?** The server accepts only the supplied claim IDs, each exactly once. It builds the answer and citations from approved records. If the model fails validation, local ordering takes over.
+**Could a model invent a fact or citation?** The server accepts only supplied claim IDs, with no duplicates. It builds the answer and citations from approved records. If the model fails validation, local ordering takes over.
 
-**What does 35/35 prove?** Expand a **Mixed** case to compare the expected and observed answers. The checks include paraphrases, multilingual prompts, injection attempts, role restrictions, copied evidence and stale cache entries. Report the live count. A passing run covers these synthetic cases only.
+**What does 40/40 prove?** Expand a **Mixed** case to compare the expected and observed answers. The checks include paraphrases, multilingual prompts, injection attempts, role restrictions, copied evidence and stale cache entries. Report the live count. A passing run covers these synthetic cases only.
 
-**How fast is it?** Open **Benchmark → Run benchmark** for a new measurement. In the saved run, the median update visited 542 of 10,021 nodes. Median times were 1.9752 ms incremental and 31.4325 ms full. These figures cover in-memory graph evaluation and artifact checks. Database writes, cache scans, audits and network time are excluded.
+**How fast is it?** Open **Benchmark → Run benchmark** for a new measurement. In the saved run, the median update visited 542 of 10,021 nodes. Median times were 3.9009 ms incremental and 65.3931 ms full. These figures cover in-memory graph evaluation and artifact checks. Database writes, cache scans, audits and network time are excluded.
+
+**Why not just filter by Lina’s name?** Open **Benchmark** and point to the strategy table. “The captions and the audio script never say her name. A name filter still serves 11 of 13 private facts. Deleting every document she touched keeps only one of five public facts. We serve none of the private facts and keep all five.”
+
+**What about another speaker with different terms?** After the withdrawal, open **Staff → Classroom** and ask the same question. “Mateo saw the same crowd. He allows classroom use only. The lesson can mention the ribbons. The public chatbot can’t.”
 
 **What if consent changes mid-answer?** The epoch is the policy version. Preview leaves it unchanged. The server checks it again before releasing an answer. A conflicting chat can retry once. Stale audio is refused. The app cannot recall anything already heard, copied or downloaded.
 

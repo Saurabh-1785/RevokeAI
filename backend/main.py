@@ -32,13 +32,13 @@ class Login(Input):
 
 class Question(Input):
     question: str = Field(min_length=1, max_length=1000)
-    purpose: Literal["visitor", "research", "exhibit"] = "visitor"
+    purpose: Literal["visitor", "research", "exhibit", "classroom"] = "visitor"
     language: Literal["en", "es"] = "en"
 
 
 class Change(Input):
     source_id: str
-    audience: Literal["PUBLIC", "PRIVATE_RESEARCH"] = PUBLIC
+    audience: Literal["PUBLIC", "PRIVATE_RESEARCH", "CLASSROOM"] = PUBLIC
     allowed: bool
     stage: bool = False
 

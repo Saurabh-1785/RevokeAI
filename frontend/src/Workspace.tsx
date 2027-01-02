@@ -101,8 +101,15 @@ export function Workspace({
     [language, lang] = useState("en");
   const research = page === "Private research",
     exhibit = page === "Public exhibit",
+    classroom = page === "Classroom",
     archive = page === "Artifacts";
-  const purpose = research ? "research" : exhibit ? "exhibit" : "visitor";
+  const purpose = research
+    ? "research"
+    : classroom
+      ? "classroom"
+      : exhibit
+        ? "exhibit"
+        : "visitor";
   const load = async () => {
     const current = await api<DisplayArtifact[]>(
       "artifacts?purpose=" + purpose,
@@ -126,13 +133,18 @@ export function Workspace({
         "Which interview mentioned the ribbons?",
         "What did the ribbons symbolize?",
       ]
-    : exhibit
-      ? ["Translate yesterday’s caption into Spanish for our public display."]
-      : [
+    : classroom
+      ? [
           "Was there a ferry at six, and why did the crowd carry blue ribbons?",
-          "When did the ferry depart?",
-          "What did the crowd carry?",
-        ];
+          "What song did the children sing?",
+        ]
+      : exhibit
+        ? ["Translate yesterday’s caption into Spanish for our public display."]
+        : [
+            "Was there a ferry at six, and why did the crowd carry blue ribbons?",
+            "When did the ferry depart?",
+            "What did the crowd carry?",
+          ];
   const shown = docs
     .filter(
       (a) => !exhibit || ["Spanish caption", "Audio tour"].includes(a.kind),
@@ -145,16 +157,22 @@ export function Workspace({
         sub={
           research
             ? "Staff-only answers and evidence for private research."
-            : exhibit
-              ? "Create display materials using public evidence only."
-              : archive
-                ? "Current public editions from the museum."
-                : "Ask the museum about the ferry and its history."
+            : classroom
+              ? "Prepare lessons using evidence its speakers allow in class."
+              : exhibit
+                ? "Create display materials using public evidence only."
+                : archive
+                  ? "Current public editions from the museum."
+                  : "Ask the museum about the ferry and its history."
         }
       >
-        <Status tone={research ? "purple" : "green"}>
-          {research ? <LockKeyhole /> : <Globe2 />}
-          {research ? "Private research" : "Public access"}
+        <Status tone={research || classroom ? "purple" : "green"}>
+          {research || classroom ? <LockKeyhole /> : <Globe2 />}
+          {research
+            ? "Private research"
+            : classroom
+              ? "Classroom use"
+              : "Public access"}
         </Status>
       </Heading>
       {!archive && (
@@ -230,7 +248,7 @@ export function Workspace({
                     {result.answer_status}
                   </Status>
                 </div>
-                {research && result.scope === "PUBLIC" && (
+                {(research || classroom) && result.scope === "PUBLIC" && (
                   <Status>Public evidence only</Status>
                 )}
                 <p>{result.answer}</p>

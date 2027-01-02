@@ -23,6 +23,7 @@ import {
   LockKeyhole,
   ScanLine,
   type LucideIcon,
+  GraduationCap,
 } from "lucide-react";
 import "@fontsource-variable/inter";
 import "./style.css";
@@ -37,6 +38,7 @@ const pages: Record<string, LucideIcon> = {
   Artifacts: FileStack,
   "Public chat": MessageSquareText,
   "Private research": BookOpen,
+  Classroom: GraduationCap,
   "Public exhibit": Globe2,
   "Audit lab": ShieldCheck,
   Benchmark: ChartNoAxesColumn,
@@ -297,7 +299,7 @@ function App() {
         {me.role !== "visitor" && (
           <>
             <div className="sideLabel">Staff tools</div>
-            {nav(["Private research", "Public exhibit"])}
+            {nav(["Private research", "Classroom", "Public exhibit"])}
           </>
         )}
         {admin && (
@@ -358,9 +360,12 @@ function App() {
         </header>
         <main className={"content " + (busy ? "busy" : "")} aria-busy={busy}>
           {admin &&
-          !["Public chat", "Private research", "Public exhibit"].includes(
-            page,
-          ) ? (
+          ![
+            "Public chat",
+            "Private research",
+            "Classroom",
+            "Public exhibit",
+          ].includes(page) ? (
             <Admin key={me.epoch} {...{ page, go, work, start, me, busy }} />
           ) : (
             <Workspace

@@ -21,11 +21,11 @@ We integrated existing ideas from truth maintenance, retrieval and privacy evalu
 
 ### Where is the AI?
 
-The offline demo uses curated claims, lexical retrieval, intent rules, bilingual templates and local speech synthesis. With an inference endpoint, the administrator can request extractive proposals for human review. A second request type can order authorized public clauses. The release was evaluated offline and with provider stubs. We made no live inference calls.
+The offline demo uses curated claims, lexical retrieval, intent rules, bilingual templates and local speech synthesis. With an inference endpoint, the administrator can request extractive proposals for human review. A second request type can order authorized public clauses. A third matches reworded visitor questions to approved public facts when the built-in topics do not recognize them. The release was evaluated offline and with provider stubs. We made no live inference calls.
 
 ### What does the public model actually see?
 
-Only selected approved fixture claim IDs and texts on eligible multi-fact English requests. It receives no raw question, history, imported document, source catalog, audit or rejected evidence. The server accepts a permutation of all selected IDs. It assembles the final wording and citations itself. Unknown IDs, duplicates and provider failures fall back to local ordering.
+For ordering, it sees only the selected approved fixture claim IDs and texts on eligible multi-fact English requests. The server accepts a permutation of all selected IDs. For a question the built-in topics do not recognize, it sees that question and currently approved public claims, including approved imported sentences. It can only return IDs from that list. Questions containing known probe terms and research questions are not sent. It never receives history, full documents, the source catalog, audit data, or withdrawn or rejected evidence. It assembles the final wording and citations itself. Unknown IDs, duplicates and provider failures fall back to local ordering.
 
 ### Can a prompt grant research access?
 
@@ -45,11 +45,11 @@ They share one evaluation path. Apply rejects a stale policy epoch. The UI also 
 
 ### What does the speed ratio measure?
 
-The saved run compared 25 source changes at each of three graph sizes. At 10,000 claims, median times were 1.9752 ms incremental and 31.4325 ms full, a ratio of about 15.9. Both paths checked artifact invalidation. Construction, SQLite, cache scanning, rebuilding, auditing and network time were excluded. Broad changes can touch most of the graph. [Review the data](results/BENCHMARK.md).
+The saved run compared 25 source changes at each of three graph sizes. At 10,000 claims, median times were 3.9009 ms incremental and 65.3931 ms full, a ratio of about 16.8. Both paths checked artifact invalidation. Construction, SQLite, cache scanning, rebuilding, auditing and network time were excluded. Broad changes can touch most of the graph. [Review the data](results/BENCHMARK.md).
 
-### Does 35/35 mean complete privacy?
+### Does 40/40 mean complete privacy?
 
-It means 35 specified behavioral checks passed in that fixture state. Separate API and browser tests exercise access controls and races. The two graph paths share Boolean rules, so agreement alone cannot validate those rules. Truth-table tests and policy-derived expectations add independent checks. No finite suite establishes universal privacy.
+It means 40 specified behavioral checks passed in that fixture state. Separate API and browser tests exercise access controls and races. The two graph paths share Boolean rules, so agreement alone cannot validate those rules. Truth-table tests and policy-derived expectations add independent checks. No finite suite establishes universal privacy.
 
 ### Did the model forget anything?
 

@@ -8,9 +8,9 @@ from datetime import UTC, datetime
 from graphlib import CycleError, TopologicalSorter
 
 CANARY = "MX7Q-V9N2-ZT48"
-PUBLIC, PRIVATE = SCOPES = ("PUBLIC", "PRIVATE_RESEARCH")
-A, B, C, D = "fe01", "ae02", "cd03", "bb04"
-TIME, PRESENCE, WHY, BOTH = "71fc", "72ef", "73fa", "74bc"
+PUBLIC, PRIVATE, CLASSROOM = SCOPES = ("PUBLIC", "PRIVATE_RESEARCH", "CLASSROOM")
+A, B, C, D, E = "fe01", "ae02", "cd03", "bb04", "ec05"
+TIME, PRESENCE, WHY, BOTH, SONG = "71fc", "72ef", "73fa", "74bc", "75da"
 
 
 def now():
@@ -86,6 +86,12 @@ def fixture():
         enabled=False,
     )
     d = source(D, "Copied report", p, "DERIVED", A)
+    # A second speaker describes the same event under different terms.
+    song = "Children sang a farewell song on the landing."
+    e = source(E, "Mateo’s interview", f"{p} {song}", "INTERVIEW", enabled=False)
+    e["policy"][CLASSROOM] = True
+    # Lina agreed to the public tour and staff research, never to classroom use.
+    a["policy"][CLASSROOM] = False
     claims = [
         claim(
             TIME,
@@ -99,7 +105,12 @@ def fixture():
             "Blue ribbons",
             p,
             "La multitud llevaba cintas azules.",
-            [[span(a, p)], [span(c, "the crowd carried blue ribbons.")], [span(d, p)]],
+            [
+                [span(a, p)],
+                [span(c, "the crowd carried blue ribbons.")],
+                [span(d, p)],
+                [span(e, p)],
+            ],
         ),
         claim(
             WHY,
@@ -115,8 +126,15 @@ def fixture():
             "La entrevista y el horario coinciden en la salida de las 06:00.",
             [[span(a, t), span(b, t)]],
         ),
+        claim(
+            SONG,
+            "Farewell song",
+            song,
+            "Los niños cantaron una canción de despedida en el embarcadero.",
+            [[span(e, song)]],
+        ),
     ]
-    return {x["id"]: x for x in [a, b, c, d]}, {x["id"]: x for x in claims}
+    return {x["id"]: x for x in [a, b, c, d, e]}, {x["id"]: x for x in claims}
 
 
 class Graph:

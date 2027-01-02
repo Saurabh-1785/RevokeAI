@@ -1307,3 +1307,18 @@ dialog p {
     padding: 1px 3px;
   }
 }
+.tableWrap {
+  overflow-x: auto;
+  margin: 12px 0;
+}
+.filters {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.filters th,
+.filters td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid #e3e8ef;
+}

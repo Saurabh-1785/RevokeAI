@@ -181,6 +181,16 @@ try {
   const narrowed = await ask(staff, translation, true);
   assert.equal(narrowed.scope, "PUBLIC");
   assert.equal(narrowed.answer, "El ferry salió a las 06:00.");
+  await click(staff, "Classroom");
+  const lesson = await ask(staff, mixed);
+  assert.equal(lesson.scope, "CLASSROOM");
+  assert.match(lesson.answer, /blue ribbons/);
+  assert.doesNotMatch(lesson.answer, /captain/);
+  assert.deepEqual(
+    lesson.authorized_citations.map((x) => x.title),
+    ["Ferry timetable", "Mateo’s interview"],
+  );
+  await shot(staff, "classroom");
   await click(staff, "Public exhibit");
   assert.equal(
     (
@@ -265,6 +275,12 @@ try {
     await a.request.get("/api/admin/benchmark/results")
   ).json();
   assert(metrics.rows.every((r) => !r.mismatches && !r.false_approvals));
+  for (const rows of Object.values(metrics.filters)) {
+    const ours = rows.find((r) => r.strategy === "RevokeAI");
+    assert.equal(ours.leaked, 0);
+    assert.equal(ours.retained, ours.public);
+  }
+  await a.getByText("Speaker name filter").first().waitFor();
   await shot(a, "benchmark");
   await click(a, "Sources");
   await click(a, "Import document");

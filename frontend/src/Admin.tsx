@@ -550,6 +550,42 @@ function Benchmark({
               facts. Regenerating from claims retained {b.document.grounded} of
               1.
             </p>
+            {b.filters && (
+              <div className="tableWrap">
+                <table className="filters">
+                  <thead>
+                    <tr>
+                      <th>Stage</th>
+                      <th>Strategy</th>
+                      <th>Private facts still served</th>
+                      <th>Public facts kept</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {Object.entries(b.filters).flatMap(([stage, rows]) =>
+                      rows.map((r) => (
+                        <tr key={stage + r.strategy}>
+                          <td>{stage}</td>
+                          <td>{r.strategy}</td>
+                          <td>
+                            <Status tone={r.leaked ? "red" : "green"}>
+                              {r.leaked} / {r.private}
+                            </Status>
+                          </td>
+                          <td>
+                            <Status
+                              tone={r.retained < r.public ? "amber" : "green"}
+                            >
+                              {r.retained} / {r.public}
+                            </Status>
+                          </td>
+                        </tr>
+                      )),
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
             {b.commits && b.commits.length > 0 && (
               <p>
                 Selective cache invalidation (fixture commits):{" "}

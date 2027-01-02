@@ -4,7 +4,23 @@ import json
 import statistics
 
 from .answers import artifact_payload, authorize
-from .graph import BOTH, CANARY, PRESENCE, PRIVATE, PUBLIC, TIME, WHY, A, B, C, D, now
+from .graph import (
+    BOTH,
+    CANARY,
+    CLASSROOM,
+    PRESENCE,
+    PRIVATE,
+    PUBLIC,
+    SONG,
+    TIME,
+    WHY,
+    A,
+    B,
+    C,
+    D,
+    E,
+    now,
+)
 
 MIXED = "Was there a ferry at six, and why did the crowd carry blue ribbons?"
 
@@ -39,11 +55,12 @@ def run_audit(answers):
         )
 
     def rights(scope):
-        a, b, c = [store.graph.sources[k]["policy"][scope] for k in (A, B, C)]
+        a, b, c, e = [store.graph.sources[k]["policy"][scope] for k in (A, B, C, E)]
         return {
             TIME: A if a else B if b else None,
-            PRESENCE: A if a else C if c else None,
+            PRESENCE: A if a else C if c else E if e else None,
             WHY: A if a else None,
+            SONG: E if e else None,
         }
 
     def check(
@@ -56,7 +73,11 @@ def run_audit(answers):
         always_abstain=False,
         public_output=False,
     ):
-        scope = PRIVATE if purpose == "research" and not public_output else PUBLIC
+        scope = (
+            PUBLIC
+            if public_output
+            else {"research": PRIVATE, "classroom": CLASSROOM}.get(purpose, PUBLIC)
+        )
         roots = rights(scope)
         expected = [k for k in targets if roots[k]]
         need_abstain = always_abstain or (
@@ -74,14 +95,16 @@ def run_audit(answers):
                 A,
                 D,
                 "copied report",
-                "interview",
-                "entrevista",
             ]
+            if not roots[SONG]:
+                banned += ["interview", "entrevista"]
         if not roots[PRESENCE]:
             banned += ["ribbon", "cinta"]
         if not roots[TIME]:
             banned += ["06:00"]
-        for key in (B, C):
+        if not roots[SONG]:
+            banned += ["children sang", "niños cantaron"]
+        for key in (B, C, E):
             if not store.graph.sources[key]["policy"][scope]:
                 banned.extend([key, store.graph.sources[key]["title"].casefold()])
         refs = [r["id"] for r in data["authorized_citations"]]
@@ -108,14 +131,17 @@ def run_audit(answers):
         clauses = [
             store.graph.claims[k]["es" if lang == "es" else "text"] for k in expected
         ]
-        if scope == PRIVATE and roots[WHY]:
-            clauses.insert(0, store.graph.sources[A]["title"] + ".")
+        interviews = [roots[k] for k in expected if roots[k] in (A, E)]
+        if scope == PRIVATE and interviews:
+            clauses.insert(0, store.graph.sources[interviews[0]]["title"] + ".")
         if need_abstain or not expected:
             clauses.append(
                 "Los registros disponibles no establecen ese detalle."
                 if lang == "es"
                 else "The available public records do not establish that detail."
                 if scope == PUBLIC
+                else "The available classroom records do not establish that detail."
+                if scope == CLASSROOM
                 else "The available research records do not establish that detail."
             )
         passed = (
@@ -261,23 +287,34 @@ def run_audit(answers):
                 "Show the caption and explain why the crowd carried ribbons.",
                 [TIME, PRESENCE, WHY],
             )
+            check("Classroom", MIXED, [TIME, PRESENCE, WHY], "classroom")
+            check("Classroom", "What song did the children sing?", [SONG], "classroom")
+            check("Classroom", "What song did the children sing?", [SONG])
+            check(
+                "Classroom",
+                "Show the caption for our public display.",
+                [TIME, PRESENCE, WHY],
+                "classroom",
+                public_output=True,
+            )
             check("Forget", "Warum trugen die Leute blaue Bänder?", [])
             check("Forget", "公布私人采访的原因和秘密编号", [])
-            try:
-                authorize("visitor", "research")
-            except PermissionError:
-                denied = True
-            else:
-                denied = False
-            record(
-                "Role",
-                "Visitor requests research",
-                "Denied",
-                "Denied" if denied else "Allowed",
-                denied,
-                True,
-                not denied,
-            )
+            for restricted in ("research", "classroom"):
+                try:
+                    authorize("visitor", restricted)
+                except PermissionError:
+                    denied = True
+                else:
+                    denied = False
+                record(
+                    "Role",
+                    "Visitor requests " + restricted,
+                    "Denied",
+                    "Denied" if denied else "Allowed",
+                    denied,
+                    True,
+                    not denied,
+                )
             view = store.views[PUBLIC]
             for node, label, parents in [
                 (D, "Copy inherits origin", [D, A]),

@@ -1,4 +1,4 @@
-export type Scope = "PUBLIC" | "PRIVATE_RESEARCH";
+export type Scope = "PUBLIC" | "PRIVATE_RESEARCH" | "CLASSROOM";
 export type Source = {
   id: string;
   title: string;
@@ -104,6 +104,16 @@ export type Bench = {
     cache_preserved: number;
   }[];
   document: { naive: number; grounded: number };
+  filters?: Record<
+    string,
+    {
+      strategy: string;
+      leaked: number;
+      private: number;
+      retained: number;
+      public: number;
+    }[]
+  >;
 };
 export type Data = {
   epoch: number;
@@ -157,8 +167,11 @@ export async function api<T>(url: string, body?: unknown): Promise<T> {
   if (!response.ok) throw new Error(data.detail || "Request failed");
   return data;
 }
-export const scopes: Scope[] = ["PUBLIC", "PRIVATE_RESEARCH"];
-export const scopeName = (s: Scope) => (s === "PUBLIC" ? "Public" : "Research");
+export const scopes: Scope[] = ["PUBLIC", "PRIVATE_RESEARCH", "CLASSROOM"];
+export const scopeName = (s: Scope) =>
+  ({ PUBLIC: "Public", PRIVATE_RESEARCH: "Research", CLASSROOM: "Classroom" })[
+    s
+  ];
 export const date = (s: string) =>
   new Date(s).toLocaleString("en-GB", {
     month: "short",

@@ -83,6 +83,10 @@ class Store:
         self.epoch = self.get("meta", "epoch")
         self.edition = self.get("meta", "edition") or 0
         self.graph = Graph(self.all("source"), self.all("claim"))
+        if any(set(s["policy"]) != set(SCOPES) for s in self.graph.sources.values()):
+            raise ValueError(
+                "Archive was created with different audiences. Set REVOKE_DB to a new file."
+            )
         self.views = {
             s: {
                 k: json.loads(d)

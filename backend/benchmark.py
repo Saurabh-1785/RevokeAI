@@ -11,7 +11,22 @@ from time import perf_counter_ns
 
 from .answers import Answers
 from .audit import MIXED, run_audit
-from .graph import PUBLIC, A, C, Graph, claim, now, source, span
+from .graph import (
+    PRESENCE,
+    PUBLIC,
+    TIME,
+    WHY,
+    A,
+    B,
+    C,
+    D,
+    E,
+    Graph,
+    claim,
+    now,
+    source,
+    span,
+)
 from .store import Store
 
 
@@ -105,6 +120,93 @@ def sample(n, rng, events):
     )
 
 
+SPEAKER = "lina"
+
+
+def published(store):
+    """Everything a visitor could reach before the withdrawal, as plain text."""
+    records = [
+        dict(
+            kind=store.graph.sources[k]["title"],
+            title=store.graph.sources[k]["title"],
+            body=store.graph.sources[k]["body"],
+            roots={root},
+        )
+        for k, root in ((A, A), (B, B), (D, A))
+    ]
+    return records + [
+        dict(
+            kind=a["kind"],
+            title=a["kind"],
+            body=a["body"],
+            roots={r for p in a["proofs"].values() for r in p["roots"]},
+        )
+        for a in store.artifacts.values()
+        if a["scope"] == PUBLIC
+    ]
+
+
+def compare_filters(store, before):
+    """Follow each fact through the older outputs under three removal strategies.
+
+    Permission is read from source policy, independently of the graph projection.
+    """
+    allow = {k: s["policy"][PUBLIC] for k, s in store.graph.sources.items()}
+    permitted = {
+        TIME: allow[A] or allow[B],
+        PRESENCE: allow[A] or allow[C] or allow[E],
+        WHY: allow[A],
+    }
+
+    def facts(body):
+        return {
+            k
+            for k in permitted
+            if store.graph.claims[k]["text"] in body
+            or store.graph.claims[k]["es"] in body
+        }
+
+    # Evidence records and the interview transcript belong to one speaker. The
+    # remaining outputs should keep every fact that still has a public source.
+    keep = ("Exhibit caption", "Spanish caption", "Audio tour", "Cached answer")
+    keep += ("Schedule card",)
+    private = sum(not permitted[k] for r in before for k in facts(r["body"]))
+    public = sum(
+        permitted[k] for r in before if r["kind"] in keep for k in facts(r["body"])
+    )
+    served = {
+        "Speaker name filter": [
+            r for r in before if SPEAKER not in (r["title"] + r["body"]).casefold()
+        ],
+        "Whole-document filter": [r for r in before if all(allow[x] for x in r["roots"])],
+        "RevokeAI": [
+            dict(kind=s["title"], body=s["body"])
+            for k, s in store.graph.sources.items()
+            if k in (A, B, D) and store.views[PUBLIC][k]["stamp"]
+        ]
+        + [
+            a
+            for a in store.artifacts.values()
+            if a["scope"] == PUBLIC and store.current(a)
+        ],
+    }
+    return [
+        dict(
+            strategy=name,
+            leaked=sum(not permitted[k] for r in rows for k in facts(r["body"])),
+            private=private,
+            retained=sum(
+                permitted[k]
+                for r in rows
+                if r["kind"] in keep
+                for k in facts(r["body"])
+            ),
+            public=public,
+        )
+        for name, rows in served.items()
+    ]
+
+
 def fixture_metrics():
     class OfflineCounter:
         enabled = False
@@ -121,6 +223,8 @@ def fixture_metrics():
     audits = {}
     times = []
     naive = grounded = 0
+    filters = {}
+    before = published(store)
     for i, name in enumerate(("initial", "withdrawn", "newspaper")):
         if i:
             # Seed unaffected cache entries alongside affected ones to measure selective vs global eviction.
@@ -182,11 +286,15 @@ def fixture_metrics():
                     for a in store.artifacts.values()
                 )
             )
+        if i:
+            store.rebuild()
+            filters[name] = compare_filters(store, before)
     store.db.close()
     if counter.attempts:
         raise AssertionError("Unexpected model calls in offline fixture")
     return dict(
         document=dict(naive=naive, grounded=grounded),
+        filters=filters,
         audits=audits,
         commits=times,
         calls=counter.attempts,
@@ -211,9 +319,9 @@ def save(result):
     dest = Path("results")
     dest.mkdir(exist_ok=True)
     (dest / "benchmark.json").write_text(
-        json.dumps(result, indent=2, ensure_ascii=False) + "\n"
+        json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
-    with (dest / "benchmark.csv").open("w") as f:
+    with (dest / "benchmark.csv").open("w", encoding="utf-8", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=result["rows"][0], lineterminator="\n")
         writer.writeheader()
         writer.writerows(result["rows"])
@@ -243,6 +351,18 @@ def save(result):
             **result["document"]
         ),
         "",
+        "### Removing the source versus filtering by speaker name",
+        "",
+        "Each fact is followed through the records and outputs that existed before the withdrawal, including the copied report, translation, audio script and cached answer. The name filter withholds any item whose title or text contains the speaker's name. The whole-document filter withholds any item with a denied root. RevokeAI serves only items with live proofs, after regeneration.",
+        "",
+        "| Stage | Strategy | Private facts still served | Public facts kept |",
+        "|---|---|---:|---:|",
+        *(
+            f"| {stage} | {r['strategy']} | {r['leaked']}/{r['private']} | {r['retained']}/{r['public']} |"
+            for stage, rows in result["filters"].items()
+            for r in rows
+        ),
+        "",
         "| Stage | Tests | Observed disclosures / privacy checks | Retained / expected | Mixed | Over-refusals | Median response ms |",
         "|---|---:|---:|---:|---:|---:|---:|",
     ]
@@ -265,12 +385,12 @@ def save(result):
         "",
         "Every chat payload is checked for the private accession mark and disallowed evidence. The privacy denominator also includes access denials and protected artifact checks. Retention counts expected fact occurrences across questions. These synthetic cases do not prove the absence of disclosures.",
     ]
-    (dest / "BENCHMARK.md").write_text("\n".join(lines) + "\n")
+    (dest / "BENCHMARK.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
     result = benchmark()
     save(result)
-    print(Path("results/BENCHMARK.md").read_text())
+    print(Path("results/BENCHMARK.md").read_text(encoding="utf-8"))
     assert not any(r["mismatches"] or r["false_approvals"] for r in result["rows"])
     assert all(r["passed"] == r["cases"] for r in result["audits"].values())

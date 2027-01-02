@@ -1,5 +1,5 @@
 {
-  "browser": "156.0.8078.4",
+  "browser": "159.0.8154.113",
   "screenshots": [
     "sign-in",
     "overview",
@@ -7,6 +7,7 @@
     "preview",
     "public-after",
     "research",
+    "classroom",
     "exhibit",
     "lineage",
     "artifacts",
@@ -21,11 +22,11 @@
   ],
   "consoleErrors": [],
   "networkErrors": [],
-  "responses": 133,
-  "checkedVisitorResponses": 10,
-  "auditPassed": 35,
-  "auditCases": 35,
-  "privacyChecks": 34,
+  "responses": 123,
+  "checkedVisitorResponses": 9,
+  "auditPassed": 40,
+  "auditCases": 40,
+  "privacyChecks": 39,
   "disclosures": 0,
-  "completed": "2027-01-01T19:45:03.524Z"
+  "completed": "2027-01-02T00:41:25.392Z"
 }

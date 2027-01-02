@@ -2,6 +2,10 @@
 
 **Release verified on 1 January 2027 UTC for the local offline demo.** The [final audit](FINAL_AUDIT.md) supersedes earlier counts. Follow the [timed script](DEMO.md) and [technical Q&A](JUDGES_QA.md). The [README](README.md) contains credentials and endpoint details.
 
+## Update · 2 January 2027
+
+Added the classroom audience with a second speaker, and the speaker-name filter comparison from the problem statement. On Windows 11 with Python 3.14.2, 69 tests passed, the automatic audit passed 40 of 40, and the browser run passed in Chrome 159. The counts below and in the final audit describe the previous release.
+
 ## Reproduce the release
 
 From the repository root use `bash scripts/start.sh` and open http://127.0.0.1:8000/. The initial launch needs package registry access. During this audit an existing listener occupied port 8000. It was left undisturbed. The new release was launched on http://127.0.0.1:8131/ using a separate `museum-release.sqlite`. Health returned ok, the root served the production bundle, and the unsigned session reported Offline at epoch 1, edition 0.
