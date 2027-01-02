@@ -29,8 +29,46 @@ async function shot(p, name) {
     innerWidth,
   ]);
   assert(size[0] <= size[1], name + " overflow " + size);
-  await p.screenshot({ path: dir + "/" + name + ".png", fullPage: true });
+  await p.screenshot({
+    path: dir + "/" + name + ".png",
+    fullPage: !(await p.locator("dialog[open]").count()),
+  });
+  if (
+    [
+      "overview",
+      "sign-in",
+      "public-after",
+      "visitor-home",
+      "classroom",
+      "research",
+      "exhibit",
+      "lineage",
+      "artifacts",
+      "sources",
+      "audit",
+      "benchmark",
+      "compare",
+      "preview",
+      "letter",
+      "withdrawal",
+    ].includes(name)
+  )
+    await layouts(p, name);
   shots.push(name);
+}
+const widths = [1440, 1280, 768, 390];
+const checkedLayouts = new Set();
+async function layouts(page, name) {
+  const original = page.viewportSize();
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    assert(overflow <= 0, `${name} overflowed by ${overflow}px at ${width}px`);
+  }
+  await page.setViewportSize(original);
+  checkedLayouts.add(name);
 }
 let capture = false;
 let restored = false;
@@ -38,6 +76,7 @@ const pending = [];
 async function login(role, password, width = 1440) {
   const ctx = await browser.newContext({
     baseURL: base,
+    hasTouch: true,
     viewport: { width, height: 960 },
   });
   const p = await ctx.newPage();
@@ -141,6 +180,29 @@ try {
   const step = async (name) =>
     a.locator(".story [aria-current=step]").getByText(name).waitFor();
   await step("Original archive");
+  await a.keyboard.press("Control+k");
+  const search = a.getByRole("combobox", { name: "Search pages and actions" });
+  await search.fill("before");
+  await a.keyboard.press("Enter");
+  await a.waitForURL("**/#/before-after");
+  await a.locator(".compare").waitFor();
+  await a.reload();
+  await a.locator(".compare").waitFor();
+  await a.goBack();
+  await a.waitForURL("**/#/overview");
+  await step("Original archive");
+  await click(a, "Quick navigation");
+  await search.waitFor();
+  assert.doesNotMatch(
+    await a.locator(".palette").innerText(),
+    /Apply change|Confirm reset/,
+  );
+  await shot(a, "palette");
+  await a.keyboard.press("Escape");
+  assert.equal(
+    await a.evaluate(() => document.activeElement.getAttribute("aria-label")),
+    "Quick navigation",
+  );
   await click(a, "Hide guide");
   assert.equal(await a.locator(".story ol").count(), 0);
   await click(a, "Show guide");
@@ -162,11 +224,30 @@ try {
   await click(a, "Cancel");
   await epoch(a, 1);
   const v = await login("visitor", "visit-local");
+  for (const path of [
+    "before-after",
+    "private-research",
+    "audit-lab",
+    "missing",
+  ]) {
+    await v.evaluate((name) => (location.hash = "#/" + name), path);
+    await v.waitForURL("**/#/public-chat");
+    assert.equal(await v.locator(".map,.compare,.auditGroup").count(), 0);
+  }
+  await v.keyboard.press("Control+k");
+  await v.locator(".palette").waitFor();
+  assert.doesNotMatch(
+    await v.locator(".palette").innerText(),
+    /Audit|research|Classroom|Before & after|Benchmark/i,
+  );
+  await v.keyboard.press("Escape");
+  assert.equal(await v.locator(".epoch").count(), 0);
   assert.match((await ask(v, mixed, true)).answer, /captain/);
   assert((await ask(v, mixed, true)).cached);
   assert.equal(await v.locator(".answer").count(), 2);
   await shot(v, "public-before");
   const history = await login("visitor", "visit-local");
+  await shot(history, "visitor-home");
   const first = await ask(history, prompt);
   assert.match(first.answer, /captain/);
   const cite = history.locator(".citation button").first();
@@ -179,7 +260,7 @@ try {
   await tip.waitFor();
   await history.keyboard.press("Escape");
   await tip.waitFor({ state: "detached" });
-  await cite.click();
+  await cite.tap();
   await tip.waitFor();
   await history.screenshot({ path: dir + "/citation.png" });
   shots.push("citation");
@@ -187,6 +268,7 @@ try {
   await cite.click();
   await tip.waitFor();
   await click(v, "Artifacts");
+  assert.equal(await v.locator(".answer,.sourceCard").count(), 0);
   await button(v, "Play tour").waitFor();
   const staff = await login("staff", "study-local");
   // Apply the withdrawal from the speaker's own words.
@@ -214,6 +296,9 @@ try {
     .waitFor();
   await a.evaluate(() => window.scrollTo(0, 0));
   await shot(a, "withdrawal");
+  await a.emulateMedia({ colorScheme: "dark" });
+  await shot(a, "dark-withdrawal");
+  await a.emulateMedia({ colorScheme: "light" });
   await epoch(v, 2);
   await history.getByText(updated).waitFor();
   assert.equal(await history.locator(".answer,.sourceCard").count(), 0);
@@ -340,6 +425,9 @@ try {
   noLeak(await v.content());
   await clean(v, false);
   await shot(v, "public-restored");
+  await v.emulateMedia({ colorScheme: "dark" });
+  await shot(v, "dark-chat");
+  await v.emulateMedia({ colorScheme: "light" });
   await epoch(staff, 3);
   const restoredCaption = await ask(staff, translation, true);
   assert.equal(restoredCaption.cached, false);
@@ -362,6 +450,9 @@ try {
   const scores = await a.locator(".stat strong").allTextContents();
   assert.deepEqual(scores.slice(0, 3), ["0", "0", "12"]);
   await shot(a, "compare");
+  await a.emulateMedia({ colorScheme: "dark" });
+  await shot(a, "dark-compare");
+  await a.emulateMedia({ colorScheme: "light" });
   assert(
     await button(a, "Compare").evaluate(
       (b) =>
@@ -416,6 +507,11 @@ try {
   }
   await a.getByText("Speaker name filter").first().waitFor();
   await shot(a, "benchmark");
+  await a.locator(".measurement summary").first().click();
+  await a.getByText(/p95/).first().waitFor();
+  await a.setViewportSize({ width: 390, height: 844 });
+  await shot(a, "mobile-benchmark");
+  await a.setViewportSize({ width: 1440, height: 960 });
   await click(a, "Sources");
   await a.getByText("Inspect", { exact: true }).first().click();
   await a.getByText("Technical proof").waitFor();
@@ -475,18 +571,39 @@ try {
   await click(a, "Artifacts →");
   assert(await a.locator(".graphScroll").evaluate((el) => el.scrollLeft > 100));
   await shot(a, "mobile-graph");
-  await v.setViewportSize({ width: 375, height: 812 });
+  await layouts(a, "graph");
+  await a.locator(".node.col2").first().click();
+  await shot(a, "mobile-proof");
+  await click(a, "Close");
+  await v.setViewportSize({ width: 390, height: 844 });
   await epoch(v, 8);
   await ask(v, mixed, true);
   await shot(v, "mobile-chat");
   await click(v, "Navigation");
   await click(v, "Sign out");
   await v.getByRole("group", { name: "Account" }).waitFor();
+  await a.setViewportSize({ width: 1280, height: 800 });
+  await click(a, "Overview");
+  await step("Original archive");
+  await click(a, "Add newspaper");
+  await click(a, "Apply change");
+  await step("Lina withdraws");
+  await click(a, "Read consent letter");
+  await click(a, "Read letter");
+  await click(a, "Preview this change");
+  await click(a, "Apply change");
+  await step("See the proof");
+  await click(a, "Hide guide");
+  await click(a, "Reset demo");
+  await click(a, "Confirm reset");
+  await step("Original archive");
   assert.deepEqual(errors, []);
   assert.deepEqual(networkErrors, []);
   const result = {
     browser: browser.version(),
     screenshots: shots,
+    widths,
+    checkedLayouts: [...checkedLayouts],
     consoleErrors: errors,
     networkErrors,
     responses,

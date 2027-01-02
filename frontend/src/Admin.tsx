@@ -23,7 +23,7 @@ import {
   type Data,
   type Trace,
 } from "./api";
-import { Cards, Heading, Modal, Status } from "./Common";
+import { Skeleton, Cards, Heading, Modal, Status } from "./Common";
 import { PlayButton } from "./Workspace";
 import { Compare } from "./Compare";
 import { Audit } from "./Audit";
@@ -219,19 +219,28 @@ export function Admin({
     [scope, set] = useState<Scope>("PUBLIC"),
     [modalError, setModalError] = useState(""),
     [preview, impact] = useState<{ trace: Trace; change: Change }>();
+  const [failed, fail] = useState(false);
   const load = async () => {
-    const d = await api<Data>("admin/graph");
-    setData(d);
-    if (d.epoch !== me.epoch || d.edition !== me.edition)
-      start({ ...me, epoch: d.epoch, edition: d.edition });
+    fail(false);
+    try {
+      const d = await api<Data>("admin/graph");
+      setData(d);
+      if (d.epoch !== me.epoch || d.edition !== me.edition)
+        start({ ...me, epoch: d.epoch, edition: d.edition });
+    } catch (e) {
+      fail(true);
+      throw e;
+    }
   };
   useEffect(() => {
     if (!data || data.edition !== me.edition) work(load);
   }, [me.edition]);
+  if (!data && !failed) return <Skeleton label="Loading archive" />;
   if (!data)
     return (
       <div className="empty">
-        Loading archive… <button onClick={() => work(load)}>Retry</button>
+        The archive could not be loaded.{" "}
+        <button onClick={() => work(load)}>Retry</button>
       </div>
     );
   const d = data,

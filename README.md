@@ -12,6 +12,8 @@ Withdraw the interview and the ferry still departs at 06:00 according to the tim
 
 ![Consent and evidence dashboard](results/screenshots/overview.png)
 
+Press **Ctrl+K** or **Cmd+K** to find a page or focus public chat. The address contains only a page name, such as `#/before-after`. Back and refresh respect the signed-in role. The interface follows your device’s dark theme and reduced-motion preferences.
+
 On **Overview**, follow Lina’s story from the original archive to **Compare answers**. Preview each change before applying it. The graph highlights the affected records and names the new source for a surviving fact. The summary uses the selected audience’s event trace. Reduced motion shows the result immediately.
 
 ## How it answers the problem statement
@@ -65,7 +67,7 @@ These are documented synthetic demo accounts. Keep the service local. Use separa
 
 ### Release evidence
 
-The current suite has 99 tests, all passing. The earlier [clean install](results/clean-check.txt) passed the 60 tests that existed then. The [Chromium run](results/browser.json) exercised three separate sessions and produced [20 screenshots](results/screenshots/). Each of the three stages passed 40 offline checks. These results cover the synthetic fixture. The optional model adapter was tested with controlled responses only.
+The current suite has 99 tests, all passing. The earlier [clean install](results/clean-check.txt) passed the 60 tests that existed then. The [Chromium run](results/browser.json) exercised separate administrator, staff and visitor sessions and produced [screenshots](results/screenshots/). Each of the three stages passed 40 offline checks. These results cover the synthetic fixture. The optional model adapter was tested with controlled responses only.
 
 The [CLI benchmark](results/BENCHMARK.md) matched full recomputation across 75 events. At 10,000 claims the median in-memory update took 3.9009 ms versus 65.3931 ms for a full traversal on a Windows 11 machine. The comparison excludes SQLite, cache scanning, audit and regeneration. Browser benchmark runs measure the local machine again.
 

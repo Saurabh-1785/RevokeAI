@@ -1,6 +1,10 @@
-import { useState, useEffect, useRef } from "react";
+import { Palette, resolve, route, sections } from "./Navigation";
+import { Skeleton } from "./Common";
+import { useState, useEffect, useRef, Fragment } from "react";
+import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import {
+  Search,
   LayoutDashboard,
   Network,
   FileStack,
@@ -182,31 +186,99 @@ function Login({
 }
 function App() {
   const [me, setMe] = useState<Me>(),
-    [page, go] = useState("Overview"),
+    [page, setPage] = useState("Overview"),
     [open, menu] = useState(false),
     [busy, setBusy] = useState(false),
     [notice, setNotice] = useState(""),
     [failure, setFailure] = useState("");
+  const [palette, showPalette] = useState(false);
   const [updated, setUpdated] = useState(false);
   const applied = useRef<number | null>(null);
   const previous = useRef<Me | undefined>(undefined);
+  const go = (name: string, replace = false) => {
+    const role = previous.current?.role;
+    if (!role) return;
+    const next = resolve(role, route(name));
+    const hash = route(next);
+    if (location.hash !== hash || location.search) {
+      if (replace) history.replaceState(null, "", location.pathname + hash);
+      else history.pushState(null, "", location.pathname + hash);
+    }
+    setPage(next);
+    setUpdated(false);
+    menu(false);
+    showPalette(false);
+    setFailure("");
+    setNotice("");
+    window.scrollTo(0, 0);
+  };
+  useEffect(() => {
+    const navigate = () => {
+      const role = previous.current?.role;
+      if (role) go(resolve(role, location.hash), true);
+    };
+    const keys = (e: KeyboardEvent) => {
+      if (!previous.current?.role) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        if (document.querySelector("dialog[open]:not(.palette)")) return;
+        menu(false);
+        showPalette((v) => !v);
+      }
+    };
+    window.addEventListener("hashchange", navigate);
+    window.addEventListener("keydown", keys);
+    return () => {
+      window.removeEventListener("hashchange", navigate);
+      window.removeEventListener("keydown", keys);
+    };
+  }, []);
+  useEffect(() => {
+    if (!open) return;
+    const nav = document.querySelector("aside")!;
+    const buttons = nav.querySelectorAll("button");
+    const trigger = document.querySelector<HTMLButtonElement>(".hamb");
+    buttons[0]?.focus();
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") menu(false);
+      if (e.key === "Tab") {
+        const first = buttons[0],
+          last = buttons[buttons.length - 1];
+        if (document.activeElement === (e.shiftKey ? first : last)) {
+          e.preventDefault();
+          (e.shiftKey ? last : first).focus();
+        }
+      }
+    };
+    const resize = () => {
+      if (innerWidth > 960) menu(false);
+    };
+    window.addEventListener("resize", resize);
+    window.addEventListener("keydown", key);
+    return () => {
+      window.removeEventListener("keydown", key);
+      window.removeEventListener("resize", resize);
+      trigger?.focus();
+    };
+  }, [open]);
   const start = (m: Me) => {
     const old = previous.current;
     if (m.role !== old?.role) setUpdated(false);
     else if (m.epoch !== old?.epoch) {
       setUpdated(true);
+      showPalette(false);
+      menu(false);
       setNotice("");
       setFailure("");
     }
     if (m.role !== old?.role) {
       applied.current = null;
-      go(
-        m.role === "admin"
-          ? "Overview"
-          : m.role === "staff"
-            ? "Private research"
-            : "Public chat",
-      );
+      showPalette(false);
+      if (m.role) {
+        const next = resolve(m.role, location.hash);
+        history.replaceState(null, "", location.pathname + route(next));
+        setPage(next);
+      } else if (old?.role) history.replaceState(null, "", location.pathname);
       menu(false);
       setNotice("");
       setFailure("");
@@ -245,22 +317,42 @@ function App() {
     };
     poll();
     const id = setInterval(poll, 1200);
+    const hide = (e: PageTransitionEvent) => {
+      if (!e.persisted) return;
+      previous.current = undefined;
+      flushSync(() => setMe(undefined));
+    };
+    window.addEventListener("pagehide", hide);
     window.addEventListener("pageshow", poll);
+    window.addEventListener("focus", poll);
     return () => {
       mounted = false;
       clearInterval(id);
+      window.removeEventListener("pagehide", hide);
       window.removeEventListener("pageshow", poll);
+      window.removeEventListener("focus", poll);
     };
   }, []);
   const work: Work = async (job, message) => {
+    const session = previous.current;
     setBusy(true);
     setFailure("");
     setNotice("");
     try {
       await job();
-      if (message) setNotice(message);
+      if (
+        message &&
+        session?.role === previous.current?.role &&
+        session?.epoch === previous.current?.epoch
+      )
+        setNotice(message);
     } catch (e) {
-      setFailure(e instanceof Error ? e.message : "Request failed");
+      if (session === previous.current)
+        setFailure(
+          e instanceof Error && !(e instanceof TypeError)
+            ? e.message
+            : "Could not reach the archive. Check your connection and try again.",
+        );
     } finally {
       setBusy(false);
     }
@@ -279,13 +371,8 @@ function App() {
         <button
           key={name}
           className={name === page ? "active" : ""}
-          onClick={() => {
-            setUpdated(false);
-            go(name);
-            menu(false);
-            setFailure("");
-            window.scrollTo(0, 0);
-          }}
+          aria-current={name === page ? "page" : undefined}
+          onClick={() => go(name)}
         >
           <Icon />
           {name}
@@ -295,6 +382,7 @@ function App() {
   const banner = (failure || notice) && (
     <div className={"toast " + (failure ? "failure" : "")} role="alert">
       {failure || notice}
+      {failure && <button onClick={() => location.reload()}>Reload</button>}
       <button
         aria-label="Dismiss"
         className="plain"
@@ -311,7 +399,7 @@ function App() {
     return (
       <>
         {banner}
-        <div className="empty">Opening archive…</div>
+        <Skeleton label="Opening archive" />
       </>
     );
   if (!me.role)
@@ -324,25 +412,18 @@ function App() {
   return (
     <div className="shell">
       {banner}
+      {palette && (
+        <Palette role={me.role} go={go} close={() => showPalette(false)} />
+      )}
       {open && <div className="scrim" onClick={() => menu(false)} />}
-      <aside className={open ? "open" : ""}>
+      <aside aria-label="Navigation" className={open ? "open" : ""}>
         <Logo />
-        <div className="sideLabel">Workspace</div>
-        {admin && nav(["Overview", "Claim graph", "Sources", "Artifacts"])}
-        {nav(["Public chat"])}
-        {!admin && nav(["Artifacts"])}
-        {me.role !== "visitor" && (
-          <>
-            <div className="sideLabel">Staff tools</div>
-            {nav(["Private research", "Classroom", "Public exhibit"])}
-          </>
-        )}
-        {admin && (
-          <>
-            <div className="sideLabel">Evaluation</div>
-            {nav(["Before & after", "Audit lab", "Benchmark"])}
-          </>
-        )}
+        {sections(me.role).map(({ name, items }) => (
+          <Fragment key={name}>
+            <div className="sideLabel">{name}</div>
+            {nav(items)}
+          </Fragment>
+        ))}
         <div className="profile">
           <b>{me.role[0].toUpperCase()}</b>
           <div>
@@ -369,11 +450,12 @@ function App() {
           </button>
         </div>
       </aside>
-      <div className="body">
+      <div className="body" inert={open}>
         <header>
           <button
             className="hamb plain"
             aria-label="Navigation"
+            aria-expanded={open}
             onClick={() => menu(!open)}
           >
             <Menu />
@@ -383,6 +465,15 @@ function App() {
             <strong>{page}</strong>
           </div>
           <div className="spacer" />
+          <button
+            aria-label="Quick navigation"
+            className="quick"
+            onClick={() => showPalette(true)}
+          >
+            <Search />
+            <span>Quick navigation</span>
+            <kbd>Ctrl / ⌘ K</kbd>
+          </button>
           {me.role !== "visitor" && (
             <>
               <span
@@ -407,12 +498,24 @@ function App() {
           ].includes(page) ? (
             <Admin
               applied={applied}
-              key={me.epoch}
-              {...{ page, go, work, start, me, busy }}
+              key={page + me.epoch}
+              start={(next) => {
+                if (previous.current === me) start(next);
+              }}
+              {...{ page, go, work, me, busy }}
             />
           ) : (
             <Workspace
               updated={updated}
+              onEpoch={(epoch) => {
+                const current = previous.current;
+                if (
+                  current?.role === me.role &&
+                  current.epoch === me.epoch &&
+                  epoch > me.epoch
+                )
+                  start({ ...current, epoch });
+              }}
               key={[page, me.role, me.epoch].join("-")}
               {...{ page, me, work, busy }}
             />

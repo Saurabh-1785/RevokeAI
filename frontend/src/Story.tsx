@@ -17,7 +17,7 @@ export function Story({ d, collapsed, toggle, go, letter, newspaper }: Props) {
   const steps = [
     {
       title: "Original archive",
-      text: "Lina’s interview supplies the visitor answer.",
+      text: "The original answer came from Lina’s interview.",
       action: "Ask the archive",
       run: () => go("Public chat"),
     },

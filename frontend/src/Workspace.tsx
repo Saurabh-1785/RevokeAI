@@ -11,7 +11,7 @@ import {
   Landmark,
 } from "lucide-react";
 import { api, type Work, type Me, type Artifact } from "./api";
-import { Heading, Status } from "./Common";
+import { Skeleton, Heading, Status } from "./Common";
 
 type DisplayArtifact = Artifact & {
   authorized_citations: { id: string; title: string }[];
@@ -67,12 +67,14 @@ export function PlayButton({ id, work }: { id: string; work: Work }) {
 }
 export function Workspace({
   updated,
+  onEpoch,
   me,
   page,
   work,
   busy,
 }: {
   updated: boolean;
+  onEpoch: (epoch: number) => void;
   page: string;
   me: Me;
   work: Work;
@@ -90,11 +92,23 @@ export function Workspace({
       : exhibit
         ? "exhibit"
         : "visitor";
+  const [pending, wait] = useState(true),
+    [failed, fail] = useState(false);
   const load = async () => {
-    const current = await api<DisplayArtifact[]>(
-      "artifacts?purpose=" + purpose,
-    );
-    if (current.every((a) => a.policy_epoch === me.epoch)) save(current);
+    wait(true);
+    fail(false);
+    try {
+      const current = await api<DisplayArtifact[]>(
+        "artifacts?purpose=" + purpose,
+      );
+      if (current.every((a) => a.policy_epoch === me.epoch)) save(current);
+      else onEpoch(Math.max(...current.map((a) => a.policy_epoch)));
+    } catch (e) {
+      fail(true);
+      throw e;
+    } finally {
+      wait(false);
+    }
   };
   useEffect(() => {
     if (archive || exhibit || research) work(load);
@@ -129,7 +143,9 @@ export function Workspace({
               : "Public access"}
         </Status>
       </Heading>
-      {!archive && <Conversation {...{ updated, me, busy, work, purpose }} />}
+      {!archive && (
+        <Conversation {...{ onEpoch, updated, me, busy, work, purpose }} />
+      )}
       {(archive || exhibit || research) && (
         <section className="panel">
           <div className="panelHead wrap">
@@ -156,7 +172,14 @@ export function Workspace({
               </button>
             )}
           </div>
-          {!shown.length && (
+          {failed && (
+            <div className="empty">
+              Could not load editions.{" "}
+              <button onClick={() => work(load)}>Retry</button>
+            </div>
+          )}
+          {pending && !shown.length && <Skeleton label="Loading editions" />}
+          {!pending && !failed && !shown.length && (
             <div className="empty">No current editions available.</div>
           )}
           {shown.map((a) => (

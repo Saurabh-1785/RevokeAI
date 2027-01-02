@@ -57,4 +57,4 @@ Speak only the last column. Switch windows while speaking. Let the judges hear a
 
 ## If the demo stalls
 
-Reopen a stale preview. Refresh a background visitor window if it missed the latest change. If you need the [screenshots](results/screenshots/) or [benchmark report](results/BENCHMARK.md), identify them as saved runs. See [JUDGES_QA.md](JUDGES_QA.md) for more technical questions.
+Press **Ctrl+K** or **Cmd+K** and type a page name to jump back into the demo. Reopen a stale preview. Refresh a background visitor window if it missed the latest change. If you need the [screenshots](results/screenshots/) or [benchmark report](results/BENCHMARK.md), identify them as saved runs. See [JUDGES_QA.md](JUDGES_QA.md) for more technical questions.

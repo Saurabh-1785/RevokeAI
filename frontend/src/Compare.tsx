@@ -8,7 +8,7 @@ import {
   Users,
 } from "lucide-react";
 import { api, type Comparison, type Work } from "./api";
-import { Cards, Heading, Status } from "./Common";
+import { Skeleton, Cards, Heading, Status } from "./Common";
 
 const presets = [
   "Was there a ferry at six, and why did the crowd carry blue ribbons?",
@@ -113,6 +113,7 @@ export function Compare({ work, busy }: { work: Work; busy: boolean }) {
         title="Before & after"
         sub="Replay the same question on a separate copy of the demo archive."
       />
+      {!result && busy && <Skeleton label="Comparing answers" />}
       {result && (
         <Cards
           items={[

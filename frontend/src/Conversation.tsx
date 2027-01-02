@@ -182,13 +182,21 @@ function Response({ result, staff }: { result: Answer; staff: boolean }) {
 }
 
 type Props = {
+  onEpoch: (epoch: number) => void;
   updated: boolean;
   me: Me;
   busy: boolean;
   work: Work;
   purpose: keyof typeof suggestions;
 };
-export function Conversation({ updated, me, busy, work, purpose }: Props) {
+export function Conversation({
+  onEpoch,
+  updated,
+  me,
+  busy,
+  work,
+  purpose,
+}: Props) {
   const [question, write] = useState(""),
     [language, lang] = useState("en"),
     [turns, save] = useState<{ label: string; answer: Answer }[]>([]),
@@ -218,6 +226,7 @@ export function Conversation({ updated, me, busy, work, purpose }: Props) {
         });
         if (answer.policy_epoch === me.epoch)
           save((last) => [...last, { label, answer }]);
+        else onEpoch(answer.policy_epoch);
       } finally {
         wait(false);
       }
