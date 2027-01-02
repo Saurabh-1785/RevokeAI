@@ -21,11 +21,15 @@ We integrated existing ideas from truth maintenance, retrieval and privacy evalu
 
 ### Where is the AI?
 
-The offline demo uses curated claims, lexical retrieval, intent rules, bilingual templates and local speech synthesis. With an inference endpoint, the administrator can request extractive proposals for human review. A second request type can order authorized public clauses. A third matches reworded visitor questions to approved public facts when the built-in topics do not recognize them. The release was evaluated offline and with provider stubs. We made no live inference calls.
+The offline demo uses curated claims, lexical retrieval, intent rules, bilingual templates and local speech synthesis. With an inference endpoint, the administrator can request extractive proposals for human review. A second request type can order authorized public clauses. A third matches reworded visitor questions to approved public facts when the built-in topics do not recognize them. A fourth reads a speaker’s consent letter and proposes permission changes for an admin to approve. The release was evaluated offline and with provider stubs. We made no live inference calls.
 
 ### What does the public model actually see?
 
 For ordering, it sees only the selected approved fixture claim IDs and texts on eligible multi-fact English requests. The server accepts a permutation of all selected IDs. For a question the built-in topics do not recognize, it sees that question and currently approved public claims, including approved imported sentences. It can only return IDs from that list. Questions containing known probe terms and research questions are not sent. It never receives history, full documents, the source catalog, audit data, or withdrawn or rejected evidence. It assembles the final wording and citations itself. Unknown IDs, duplicates and provider failures fall back to local ordering.
+
+### Can a letter change permissions by itself?
+
+No. Reading a letter only proposes changes, each with the exact words that support it. An admin previews the impact and applies it. Offline wording rules can misread unusual phrasing, so unclear sentences are flagged for a person.
 
 ### Can a prompt grant research access?
 

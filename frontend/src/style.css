@@ -1322,3 +1322,92 @@ dialog p {
   padding: 8px 10px;
   border-bottom: 1px solid #e3e8ef;
 }
+.answer sup {
+  color: #08745f;
+  font-size: 11px;
+  font-weight: 680;
+  margin-left: 2px;
+}
+.answer .gap,
+.line.gap {
+  color: var(--muted);
+}
+.refs b {
+  font-size: 11px;
+}
+.compareWrap {
+  margin: 20px 0;
+}
+.compareAsk .suggest {
+  margin-top: 0;
+}
+dialog form > p {
+  margin-bottom: 14px;
+}
+.compare {
+  width: 100%;
+  min-width: 860px;
+  border-collapse: collapse;
+  font-size: 13px;
+  table-layout: fixed;
+}
+.compare th,
+.compare td {
+  text-align: left;
+  vertical-align: top;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--line);
+}
+.compare tr:last-child > * {
+  border-bottom: 0;
+}
+.compare th:first-child {
+  width: 124px;
+}
+.compare td {
+  border-left: 1px solid var(--line);
+}
+.compare thead th {
+  background: #f7fafc;
+}
+.compare thead small {
+  display: block;
+  font-weight: 450;
+  margin-top: 2px;
+}
+.line {
+  margin-top: 11px;
+}
+.cite {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 570;
+  color: #126c65;
+  margin: 3px 0;
+}
+.cite svg {
+  width: 13px;
+  height: 13px;
+}
+.withheld s {
+  display: block;
+  color: #a5505c;
+  margin-bottom: 4px;
+}
+.request {
+  margin-top: 14px;
+}
+.request p {
+  margin: 4px 0 8px;
+}
+label.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.check input {
+  width: auto;
+  margin: 0;
+}

@@ -24,6 +24,7 @@ import {
   ScanLine,
   type LucideIcon,
   GraduationCap,
+  GitCompareArrows,
 } from "lucide-react";
 import "@fontsource-variable/inter";
 import "./style.css";
@@ -40,6 +41,7 @@ const pages: Record<string, LucideIcon> = {
   "Private research": BookOpen,
   Classroom: GraduationCap,
   "Public exhibit": Globe2,
+  "Before & after": GitCompareArrows,
   "Audit lab": ShieldCheck,
   Benchmark: ChartNoAxesColumn,
 };
@@ -305,7 +307,7 @@ function App() {
         {admin && (
           <>
             <div className="sideLabel">Evaluation</div>
-            {nav(["Audit lab", "Benchmark"])}
+            {nav(["Before & after", "Audit lab", "Benchmark"])}
           </>
         )}
         <div className="profile">

@@ -136,6 +136,7 @@ export type Me = {
 };
 export type Answer = {
   answer: string;
+  sentences: { text: string; sources: { id: string; title: string }[] }[];
   authorized_citations: { id: string; title: string }[];
   answer_status: string;
   policy_epoch: number;
@@ -146,6 +147,22 @@ export type Answer = {
   model_calls: number;
   reported_tokens: number | null;
   scope: Scope;
+};
+export type Comparison = {
+  question: string;
+  answers: number;
+  leaked: number;
+  lost: number;
+  stages: {
+    title: string;
+    note: string;
+    cells: {
+      audience: string;
+      status: string;
+      sentences: { text: string; sources: string[]; change: string | null }[];
+      withheld: { text: string; sources: string[] }[];
+    }[];
+  }[];
 };
 export type Work = (
   job: () => Promise<void>,

@@ -1,5 +1,7 @@
 # RevokeAI · Revocable Intelligence
 
+[![Tests](https://github.com/Saurabh-1785/RevokeAI/actions/workflows/ci.yml/badge.svg)](https://github.com/Saurabh-1785/RevokeAI/actions/workflows/ci.yml)
+
 A local museum archive that can withdraw a speaker’s permission, explain which claims survive and rebuild public materials from independently authorized evidence. All people, statements and accession data in the fixture are fictional.
 
 **HackOrbit PS 02 · The interview that lived on**
@@ -9,6 +11,33 @@ Withdraw the interview and the ferry still departs at 06:00 according to the tim
 [2-minute 45-second demo](DEMO.md) · [Judge questions](JUDGES_QA.md) · [Final audit](FINAL_AUDIT.md) · [Build status](BUILD_STATUS.md)
 
 ![Consent and evidence dashboard](results/screenshots/overview.png)
+
+## How it answers the problem statement
+
+| The problem asks | RevokeAI | See it in |
+|---|---|---|
+| “Please take my story out of the public tour and chatbot… You can keep it for staff research.” | Reads the letter, quotes the words behind each proposed change, and waits for an admin to preview and apply it | Overview → Read consent letter |
+| Does an answer still have a legitimate source for this audience, at this time? | Rebuilds each answer from facts with a currently allowed source | Public chat |
+| “An answer may depend on whose account supports each sentence” | Every sentence carries its own source | Any chat answer |
+| Compare the same questions before and after withdrawal | Replays one question for four audiences at three stages and counts surviving private details and lost facts | Before & after |
+| Compare with filtering only by the speaker’s name | Measures both against source-based removal | Benchmark |
+| Another speaker allows classroom use but forbids public use | A separate classroom audience with its own permissions | Classroom |
+
+![The same question before and after the withdrawal](results/screenshots/compare.png)
+
+```mermaid
+flowchart LR
+  L[Speaker's letter] -->|proposed change| P{Admin previews<br/>and applies}
+  P --> G[Evidence graph]
+  S[Interviews, timetable,<br/>newspaper, copies] --> G
+  G --> V1[Public view]
+  G --> V2[Classroom view]
+  G --> V3[Research view]
+  V1 & V2 & V3 --> R[Answer builder]
+  Q[Question] --> R
+  M[Optional AI model] -.->|picks or orders<br/>allowed public facts| R
+  R --> C[Recheck permissions] --> A[Answer with a source<br/>for each sentence]
+```
 
 ## Run locally
 
@@ -34,7 +63,7 @@ These are documented synthetic demo accounts. Keep the service local. Use separa
 
 ### Release evidence
 
-The current suite has 84 tests, all passing. The earlier [clean install](results/clean-check.txt) passed the 60 tests that existed then. The [Chromium run](results/browser.json) exercised three separate sessions and produced [18 screenshots](results/screenshots/). Each of the three stages passed 40 offline checks. These results cover the synthetic fixture. The optional model adapter was tested with controlled responses only.
+The current suite has 99 tests, all passing. The earlier [clean install](results/clean-check.txt) passed the 60 tests that existed then. The [Chromium run](results/browser.json) exercised three separate sessions and produced [20 screenshots](results/screenshots/). Each of the three stages passed 40 offline checks. These results cover the synthetic fixture. The optional model adapter was tested with controlled responses only.
 
 The [CLI benchmark](results/BENCHMARK.md) matched full recomputation across 75 events. At 10,000 claims the median in-memory update took 3.9009 ms versus 65.3931 ms for a full traversal on a Windows 11 machine. The comparison excludes SQLite, cache scanning, audit and regeneration. Browser benchmark runs measure the local machine again.
 
@@ -46,6 +75,14 @@ After the withdrawal, hiding every item that names Lina still serves 11 of 13 pr
 
 Mateo describes the same crowd. He allows classroom use and forbids public use. After Lina’s withdrawal, staff in **Classroom** can still say the crowd carried blue ribbons, citing Mateo. Visitors cannot. Lina never agreed to classroom use, so her reason stays out of lessons. Databases created before this audience was added are refused at startup. Set `REVOKE_DB` to a new file.
 
+### Reading a consent letter
+
+The offline reader matches plain English wording. A refusal wins over a permission for the same audience unless the letter states an exception, and unclear sentences are returned for a person to decide. With a configured provider, an admin can choose to send the letter to the model instead. The server accepts only known audiences and exact quotations. Both paths only propose changes.
+
+### Before and after
+
+The comparison runs on a fresh in-memory copy of the fixture, always offline, so it never alters the live archive and does not include imported sources. Its verdicts read source permissions directly instead of trusting the graph projection.
+
 ### Reset and development
 
 The default database is `museum.sqlite` in the launch directory. Override it with `REVOKE_DB` before startup. **Reset demo** replaces the fixture, imported material, cached answers, audit and event history. It advances the epoch and preserves the latest benchmark. The E2E script always uses a separate in-memory database. For frontend hot reload, start the backend, then run `npm --prefix frontend run dev` and open the local Vite address. Use a single backend process for each database.
@@ -54,7 +91,7 @@ The default database is `museum.sqlite` in the launch directory. Override it wit
 
 1. [graph.py](backend/graph.py) validates source spans, versions, non-empty supports and a directed acyclic graph. Claims require approval. Every member in a justification must hold. Each alternative justification is sufficient on its own. A copied source must also have an authorized origin. Deterministic support order picks a root proof.
 2. [store.py](backend/store.py) keeps the topology and three projections in memory. SQLite WAL persists versioned JSON records, per-audience proof rows, policy and edition counters, events and cached claim orderings. Startup checks persisted projections against a fresh evaluation. The length of a row’s valid support list is its support count. The proof stamp incorporates member versions, selected justification and policy revisions. Each derivative stores the exact proof for each claim plus its parent generation. Static audio files are never created.
-3. Preview evaluates only descendants of the changed source against a read-only overlay. Apply requires the base epoch. The UI also submits the edition number so a concurrent rebuild invalidates an old preview. One transaction updates policy, affected rows, stale or blocked generations, selectively invalidated cache entries and the event record. A failure rolls back and reloads the committed view. Policy edits propagate incrementally and scan cached plans for changed proof stamps in the affected scope. Grants also evict incomplete selections and lexical import results that may gain new evidence. Unaffected `PRIVATE_RESEARCH` and `PUBLIC` timetable-only cache entries survive with live stamp re-validation. Import, review and reset rebuild the topology and both projections and flush the cache globally.
+3. Preview evaluates only descendants of the changed source against a read-only overlay. Apply requires the base epoch. The UI also submits the edition number so a concurrent rebuild invalidates an old preview. One transaction updates policy, affected rows, stale or blocked generations, selectively invalidated cache entries and the event record. A failure rolls back and reloads the committed view. Policy edits propagate incrementally and scan cached plans for changed proof stamps in the affected scope. Grants also evict incomplete selections and lexical import results that may gain new evidence. Unaffected `PRIVATE_RESEARCH` and `PUBLIC` timetable-only cache entries survive with live stamp re-validation. Import, review and reset rebuild the topology and all projections and flush the cache globally.
 4. [answers.py](backend/answers.py) uses the server-derived role and purpose to select a projection **before** ranking. English and Spanish intents (including accent-free Spanish and common paraphrase/probe terms) handle the fixture, with token overlap for general approved imports. Missing facts produce a neutral partial answer or abstention. Staff exhibit requests always use the public view. Explicit English or Spanish publication terms also narrow staff research requests to public evidence. Risk-adaptive routing classifies requests as `strict`, `grounded`, or `extractive`. Requests flagged as suspicious, incomplete, private, or translated use strict local rendering. A configured provider can order eligible English clauses for complete public multi-fact `grounded` requests. Only a permutation of the permitted IDs is accepted. When a public question matches no built-in topic and no probe term, a configured provider may instead match it to approved public facts (`interpreted`). It sees the question and up to 60 currently approved public claims, and returns claim IDs plus whether they fully answer the question. The server validates the IDs and rechecks the policy. Model prose never reaches the visitor.
 5. The service reselects authorized claims on cache hits, validates the stored order and proof stamps, and rebuilds text and citations locally. Generation retries once on a policy conflict and then fails closed. [main.py](backend/main.py) buffers API responses and serializes final session and epoch checks and ASGI publication with policy writes. No streaming begins before verification. Rebuilding selects currently permitted claims from scratch. Fixed Spanish templates feed [offline eSpeak NG narration](backend/speech.py). The player requests current WAV bytes by protected ID. Polling every 1.2 seconds clears displayed answers and stops playback on an observed consent change. A separate edition counter refreshes exhibits and protects in-flight audio when a new version replaces it at the same epoch.
 6. [audit.py](backend/audit.py) tests the same answer service after consent changes, including newspaper activation. Expectations are computed from fixture policies separately from the graph. Audit cache writes run in a rolled-back savepoint. Admin reports contain synthetic ground truth and observed behavior. Public clients cannot fetch them.
@@ -66,7 +103,7 @@ The default database is `museum.sqlite` in the launch directory. Override it wit
 Optional live mode uses a server-side HTTPS Chat Completions-compatible endpoint with a bearer key. Set `REVOKE_CHAT_URL` to the full chat completions URL, `REVOKE_MODEL` to an accessible model ID and `REVOKE_MODEL_KEY` to a valid inference key. Export these variables in the launching shell. The supplied `.env.example` is a template. A local .env is ignored by Git. On Windows, `powershell -ExecutionPolicy Bypass -File scripts\start.ps1` loads its `REVOKE_*` values and starts the app. With `start.sh`, load it into the shell explicitly. No key belongs in the frontend.
 
 - **Live enabled** indicates configuration only. Each answer reports its mode, service latency and provider attempts. A cache hit reuses its original ordering mode and needs no new call. The API reports validated usage for the selected response in `tokens` and the sum of known usage across ordering attempts in `reported_tokens` when complete. Missing usage stays null. Invalid JSON, unapproved IDs, timeouts and provider errors fall back to approved clauses. Each HTTP operation uses a five-second timeout and no automatic retries.
-- **Send for extraction** is a separate opt-in administrator action. Only the submitted synthetic document is sent for this request. The app validates unique verbatim spans and requires human review. An invalid suggestion can be replaced with offline line review. The public ordering request only sends selected, authorized fixture claims. The question-matching request also sends the visitor's question and approved public claims, which can include approved imported sentences. Both exclude chat history, withdrawn or unapproved claims, source documents and audit data. Research questions are never sent.
+- **Send for extraction** is a separate opt-in administrator action. Only the submitted synthetic document is sent for this request. The app validates unique verbatim spans and requires human review. An invalid suggestion can be replaced with offline line review. The public ordering request only sends selected, authorized fixture claims. The question-matching request also sends the visitor's question and approved public claims, which can include approved imported sentences. Both exclude chat history, withdrawn or unapproved claims, source documents and audit data. Research questions are never sent. A consent letter is sent only when an admin ticks the box for it.
 - To smoke-test with your own authorized provider, ask the initial mixed question in a fresh visitor session and inspect the mode. In the administrator import form, try a short synthetic paragraph and inspect the pending quotes before approving. Live requests may incur charges. No live call was made during this build.
 
 ## Tests and measurements
@@ -98,6 +135,7 @@ Every route is under `/api`. For writes send a JSON body, `X-Revoke: 1` and the 
 | GET artifacts, artifacts/{id}, artifacts/{id}/audio · POST artifacts/translate | Default scope is public. Staff can request research lists or items with the purpose query parameter. Translation always uses public scope |
 | GET admin/graph, admin/sources, admin/artifacts, admin/events | Management data and privileged traces |
 | POST admin/consent/preview, admin/consent/apply | Send source_id, audience (PUBLIC, PRIVATE_RESEARCH or CLASSROOM) and allowed. Apply takes expected_epoch and optional expected_edition from preview. Stale values return 409 |
+| POST admin/consent/letter, admin/compare | Letter takes source_id, letter and optional use_model, and only proposes changes. Compare takes question and language |
 | POST admin/scenarios/add-newspaper, admin/scenarios/reset | Newspaper takes expected_epoch. Preview the newspaper with its graph ID, allowed and stage set true |
 | POST admin/suggestions, admin/sources, admin/claims/review | Optional quote extraction takes body. Import takes title, body, origin or independent confirmation and optional quotes. Approval requires claim_id, approve and evidence_checked |
 | POST admin/audit/run, admin/benchmark/run · GET admin/audit/results, admin/benchmark/results | Privileged local evaluation |

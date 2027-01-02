@@ -4,6 +4,7 @@
     "sign-in",
     "overview",
     "public-before",
+    "letter",
     "preview",
     "public-after",
     "research",
@@ -13,6 +14,7 @@
     "artifacts",
     "public-restored",
     "exhibit-restored",
+    "compare",
     "audit",
     "benchmark",
     "laptop",
@@ -22,11 +24,11 @@
   ],
   "consoleErrors": [],
   "networkErrors": [],
-  "responses": 123,
-  "checkedVisitorResponses": 9,
+  "responses": 137,
+  "checkedVisitorResponses": 10,
   "auditPassed": 40,
   "auditCases": 40,
   "privacyChecks": 39,
   "disclosures": 0,
-  "completed": "2027-01-02T00:41:25.392Z"
+  "completed": "2027-01-02T00:48:50.870Z"
 }

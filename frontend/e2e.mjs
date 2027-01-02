@@ -86,7 +86,9 @@ async function ask(p, query, typed = false) {
     await click(p, "Ask question");
   } else await click(p, query);
   const data = await (await response).json();
-  await p.locator(".answer").getByText(data.answer, { exact: true }).waitFor();
+  for (const s of data.sentences)
+    await p.locator(".answer").getByText(s.text, { exact: true }).waitFor();
+  assert.equal(data.sentences.map((s) => s.text).join(" "), data.answer);
   return data;
 }
 const mixed =
@@ -123,7 +125,12 @@ try {
   await click(v, "Artifacts");
   await button(v, "Play tour").waitFor();
   const staff = await login("staff", "study-local");
-  await click(a, "Preview revocation");
+  // Apply the withdrawal from the speaker's own words.
+  await click(a, "Read consent letter");
+  await click(a, "Read letter");
+  await a.getByText("Already set this way.").waitFor();
+  await shot(a, "letter");
+  await click(a, "Preview this change");
   await a.getByText("5 affected artifacts").waitFor();
   await shot(a, "preview");
   const audio = v.waitForResponse((r) => r.url().endsWith("/audio"));
@@ -256,6 +263,11 @@ try {
   await Promise.all(pending);
   assert(payloads.length >= 3);
   payloads.forEach(noLeak);
+  await click(a, "Before & after");
+  await a.locator(".compare").getByText("No allowed source").first().waitFor();
+  const scores = await a.locator(".stat strong").allTextContents();
+  assert.deepEqual(scores.slice(0, 3), ["0", "0", "12"]);
+  await shot(a, "compare");
   await click(a, "Audit lab");
   const audit = a.waitForResponse((r) => r.url().endsWith("/audit/run"));
   await click(a, "Run audit");

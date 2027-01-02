@@ -14,7 +14,7 @@ Open the [running release](http://127.0.0.1:8131/) or run `bash scripts/start.sh
 | Visitor | Public visitor | `visit-local` | Public chat |
 | Staff | Museum staff | `study-local` | Private research |
 
-Start with **4 public claims** and **Harbor Gazette** pending. For a repeat rehearsal, use **Overview → Reset demo → Confirm reset** on a disposable archive. This clears imports and history. Open the [saved benchmark](results/BENCHMARK.md) in a spare tab with the 10,000-claim row visible.
+Start with **4 public claims** and **Harbor Gazette** pending. For a repeat rehearsal, use **Overview → Reset demo → Confirm reset** on a disposable archive. This clears imports and history.
 
 **Visitor question** — “Was there a ferry at six, and why did the crowd carry blue ribbons?” Use the first suggestion every time.
 
@@ -26,22 +26,24 @@ Speak only the last column. Switch windows while speaking. Let the judges hear a
 |---|---|---|---|
 | 0:00–0:15 | **Admin → Overview**. Select **Ferry departure**. | Two sources support the same fact. | “Lina wants her interview taken off public display. But it’s already in a chatbot, captions and an audio tour. Can the museum protect her story and still answer visitors?” |
 | 0:15–0:27 | **Visitor**. Ask the question twice, then open **Artifacts**. | The original answer, then **Cache hit**. | “Right now, visitors learn three things. The ferry left at six. People carried blue ribbons. And the ribbons honored the old ferry captain.” |
-| 0:27–0:43 | **Admin**. Keep **Lina’s interview** and **Public** selected. Click **Preview revocation**. | **Ferry departure → Ferry timetable**, five affected artifacts, research unchanged. | “Here’s what would change. The timetable independently proves the departure. Only the interview explains the ribbons. Five public outputs are affected. We haven’t changed any permissions yet.” |
+| 0:27–0:43 | **Admin → Read consent letter → Read letter**, then **Preview this change**. | **Ferry departure → Ferry timetable**, five affected artifacts, research unchanged. | “This is Lina’s own letter. RevokeAI reads it as: withdraw public use, keep research. Here’s what would change. The timetable independently proves the departure. Only the interview explains the ribbons. Five public outputs are affected. Nothing has changed yet.” |
 | 0:43–0:56 | **Visitor → Play tour**. Immediately switch to **Admin → Apply change**. Select **Copied report** on the graph. | The old player disappears on refresh. The copy is blocked. | “Listen as the old tour stops. This report is labeled public, but it copied Lina’s interview. A copy doesn’t count as independent evidence.” |
 | 0:56–1:08 | **Visitor → Public chat**. Repeat the question. Pause. | **Partial**, **06:00**, one timetable citation. | “Same question. Six o’clock survives. The answer makes no claim about the ribbons and gives no hint about Lina.” |
 | 1:08–1:28 | **Staff → Private research**. Click “Which interview mentioned the ribbons?” Switch to **Public exhibit**. Click the translation suggestion, **Generate Spanish caption**, then **Play tour**. | Lina’s interview in research. Only “El ferry salió a las 06:00.” in the exhibit. | “Lina still allows private research. Watch what happens when that same employee prepares a public exhibit. RevokeAI builds the Spanish caption and tour from the timetable alone.” |
 | 1:28–1:44 | **Admin → Overview → Add newspaper → Apply change**. **Visitor**. Repeat the question once more. | Two citations. Point to **Ferry timetable**, then **Harbor Gazette**. | “The Gazette independently confirms that people carried blue ribbons. Now the time and the ribbons are public. The reason stays private. Lina’s interview is still off public display.” |
-| 1:44–2:00 | **Admin → Audit lab**. Show the automatic result. Switch to the saved benchmark tab. | Live pass count, then the saved 10,000-claim row. | “Each consent change triggers 40 checks. In our saved benchmark, updating only affected records took about four milliseconds versus 65 for the full graph. Both reached the same result.” |
+| 1:44–2:00 | **Admin → Before & after**. Then open **Audit lab**. | The two zeros, then the crossed-out sentences. Live pass count. | “Same question, four audiences, before and after. No private detail survived, and no allowed fact was lost. Every sentence shows its source. Each consent change also triggers 40 automatic checks.” |
 
 ## If judges want a closer look
 
 **What makes the graph useful?** Select **Ferry departure**, then **Corroborated account**. Either source proves the departure time. Saying the interview and timetable *agree* requires permission to use both. The graph tracks these two different evidence requirements for each audience.
 
-**Where is the AI?** Point to **Offline**. “This demo retrieves approved facts and uses fixed wording. A configured model can suggest exact quotes for human review reorder approved public facts, or match a reworded question to them. The server decides which evidence is allowed before a model sees it.” The provider integration was tested with simulated replies.
+**Where is the AI?** Point to **Offline**. “This demo retrieves approved facts and uses fixed wording. A configured model can suggest exact quotes for human review, reorder approved public facts, or match a reworded question to them. The server decides which evidence is allowed before a model sees it.” The provider integration was tested with simulated replies.
 
 **Could a model invent a fact or citation?** The server accepts only supplied claim IDs, with no duplicates. It builds the answer and citations from approved records. If the model fails validation, local ordering takes over.
 
 **What does 40/40 prove?** Expand a **Mixed** case to compare the expected and observed answers. The checks include paraphrases, multilingual prompts, injection attempts, role restrictions, copied evidence and stale cache entries. Report the live count. A passing run covers these synthetic cases only.
+
+**Can I try my own question?** Type it into **Before & after**. It runs on a copy of the demo archive, so the live one stays as it is.
 
 **How fast is it?** Open **Benchmark → Run benchmark** for a new measurement. In the saved run, the median update visited 542 of 10,021 nodes. Median times were 3.9009 ms incremental and 65.3931 ms full. These figures cover in-memory graph evaluation and artifact checks. Database writes, cache scans, audits and network time are excluded.
 

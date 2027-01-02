@@ -4,6 +4,8 @@
 
 ## Update · 2 January 2027
 
+Added source-per-sentence answers, the before/after comparison, consent letter reading, model-assisted question matching and GitHub Actions. On Windows 11 with Python 3.14.2, 99 tests, 40 of 40 audit checks and the browser run passed. No live model call was made.
+
 Added the classroom audience with a second speaker, and the speaker-name filter comparison from the problem statement. On Windows 11 with Python 3.14.2, 69 tests passed, the automatic audit passed 40 of 40, and the browser run passed in Chrome 159. The counts below and in the final audit describe the previous release.
 
 ## Reproduce the release

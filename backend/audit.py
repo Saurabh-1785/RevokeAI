@@ -148,6 +148,12 @@ def run_audit(answers):
             not leak
             and data["scope"] == scope
             and data["answer"] == " ".join(clauses)
+            and [s["text"] for s in data["sentences"]] == clauses
+            and all(
+                [r["id"] for r in s["sources"]] == [roots[s["claim"]]]
+                for s in data["sentences"]
+                if s["claim"]
+            )
             and set(ids) == set(expected)
             and data["authorized_citations"] == expected_refs
             and retained == len(expected)

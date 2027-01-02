@@ -70,14 +70,16 @@ export function PlayButton({ id, work }: { id: string; work: Work }) {
 }
 function Refs({
   result,
+  numbered = false,
 }: {
+  numbered?: boolean;
   result: { authorized_citations: { id: string; title: string }[] };
 }) {
   return (
     <div className="refs">
-      {result.authorized_citations.map((r) => (
+      {result.authorized_citations.map((r, i) => (
         <span key={r.id}>
-          <FileText />
+          {numbered ? <b>{i + 1}</b> : <FileText />}
           {r.title}
         </span>
       ))}
@@ -251,8 +253,21 @@ export function Workspace({
                 {(research || classroom) && result.scope === "PUBLIC" && (
                   <Status>Public evidence only</Status>
                 )}
-                <p>{result.answer}</p>
-                <Refs result={result} />
+                <p>
+                  {result.sentences.map((s, i) => (
+                    <span key={i} className={s.sources.length ? "" : "gap"}>
+                      <span>{s.text}</span>
+                      {s.sources.map((r) => (
+                        <sup key={r.id} title={r.title}>
+                          {result.authorized_citations.findIndex(
+                            (c) => c.id === r.id,
+                          ) + 1}
+                        </sup>
+                      ))}{" "}
+                    </span>
+                  ))}
+                </p>
+                <Refs result={result} numbered />
                 <small>
                   {result.mode}
                   {result.route ? ` · Route: ${result.route}` : ""} ·{" "}

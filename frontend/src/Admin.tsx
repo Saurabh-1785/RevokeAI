@@ -25,6 +25,7 @@ import {
   Upload,
   ArrowRight,
   ShieldAlert,
+  Mail,
 } from "lucide-react";
 import {
   api,
@@ -41,6 +42,8 @@ import {
 } from "./api";
 import { Cards, Heading, Modal, Status } from "./Common";
 import { PlayButton } from "./Workspace";
+import { Compare } from "./Compare";
+import { Letter } from "./Letter";
 
 const blocked = (s: string) =>
   ["BLOCKED", "REJECTED"].includes(s)
@@ -895,6 +898,7 @@ export function Admin({
         <MapView {...{ d, go }} full />
       </>
     );
+  else if (page === "Before & after") body = <Compare {...{ work, busy }} />;
   else if (page === "Audit lab")
     body = (
       <Audit r={audit} run={() => request("audit/run", {}, "Audit complete")} />
@@ -1003,7 +1007,7 @@ export function Admin({
       <>
         <Heading
           title="Artifacts"
-          sub="Generation history and live availability across both audiences."
+          sub="Generation history and live availability for each audience."
         >
           <button
             className="primary"
@@ -1055,6 +1059,10 @@ export function Admin({
           <button onClick={() => show("reset")}>
             <RotateCcw />
             Reset demo
+          </button>
+          <button onClick={() => show("letter")}>
+            <Mail />
+            Read consent letter
           </button>
           {staged && (
             <button
@@ -1165,6 +1173,16 @@ export function Admin({
           >
             Confirm reset
           </button>
+        </Modal>
+      )}
+      {modal === "letter" && (
+        <Modal title="Read a consent letter" close={close}>
+          <Letter
+            d={d}
+            live={me.mode === "Live enabled"}
+            busy={busy}
+            preview={simulate}
+          />
         </Modal>
       )}
       {modal === "import" && (

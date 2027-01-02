@@ -16,7 +16,9 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .answers import Answers, artifact_payload, authorize
 from .audit import run_audit
+from .compare import compare
 from .graph import PUBLIC, A, C
+from .letters import read_letter, verify
 from .speech import render
 from .store import Conflict, OriginMismatch, Store
 
@@ -54,6 +56,17 @@ class Epoch(Input):
 
 class Proposal(Input):
     body: str = Field(min_length=1, max_length=16000)
+
+
+class Letter(Input):
+    source_id: str
+    letter: str = Field(min_length=1, max_length=4000)
+    use_model: bool = False
+
+
+class Comparison(Input):
+    question: str = Field(min_length=1, max_length=1000)
+    language: Literal["en", "es"] = "en"
 
 
 class Upload(Input):
@@ -182,7 +195,12 @@ def create_app(path=None, provider=None):
                 req.method == "POST"
                 and req.url.path != "/api/chat"
                 and req.url.path
-                not in ("/api/admin/benchmark/run", "/api/admin/suggestions")
+                not in (
+                    "/api/admin/benchmark/run",
+                    "/api/admin/suggestions",
+                    "/api/admin/consent/letter",
+                    "/api/admin/compare",
+                )
             ):
                 async with release:
                     await run()
@@ -310,6 +328,8 @@ def create_app(path=None, provider=None):
             item.language,
         )
         request.state.epoch = payload["policy_epoch"]
+        for sentence in payload["sentences"]:
+            del sentence["claim"]  # Internal graph ID
         return payload
 
     @app.get("/api/artifacts")
@@ -405,6 +425,34 @@ def create_app(path=None, provider=None):
         if trace["views"]:
             run_audit(answers)
         return trace
+
+    @admin.post("/consent/letter")
+    async def letter(item: Letter):
+        """Propose changes only. Each one still needs a preview and an admin's approval."""
+        if item.source_id not in store.graph.sources:
+            raise ValueError
+        mode, unclear = "Offline", []
+        model = answers.provider
+        changes = None
+        if item.use_model and model.enabled:
+            try:
+                found, _ = await run_in_threadpool(model.read_letter, item.letter)
+                changes, mode = verify(found, item.letter), "Live · verified"
+            except Exception:
+                mode = "Offline fallback"
+        if changes is None:
+            changes, unclear = read_letter(item.letter)
+        policy = store.graph.sources[item.source_id]["policy"]
+        return dict(
+            source_id=item.source_id,
+            changes=[{**c, "current": policy[c["audience"]]} for c in changes],
+            unclear=unclear,
+            mode=mode,
+        )
+
+    @admin.post("/compare")
+    async def before_after(item: Comparison):
+        return await run_in_threadpool(compare, item.question, item.language)
 
     @admin.post("/scenarios/add-newspaper")
     async def add(request: Request, item: Epoch):
