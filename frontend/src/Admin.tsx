@@ -7,14 +7,10 @@ import {
   RotateCcw,
   ScanEye,
   Languages,
-  CheckCircle2,
-  GitBranch,
   History,
   Activity,
-  Play,
   Upload,
   ArrowRight,
-  ShieldAlert,
 } from "lucide-react";
 import {
   api,
@@ -26,12 +22,13 @@ import {
   type Scope,
   type Data,
   type Trace,
-  type Report,
-  type Bench,
 } from "./api";
 import { Cards, Heading, Modal, Status } from "./Common";
 import { PlayButton } from "./Workspace";
 import { Compare } from "./Compare";
+import { Audit } from "./Audit";
+import { Benchmark } from "./Benchmark";
+import { EvidenceDrawer } from "./EvidenceDrawer";
 import { Story } from "./Story";
 import { MapView, icon } from "./MapView";
 import { Letter } from "./Letter";
@@ -42,229 +39,6 @@ const blocked = (s: string) =>
     : ["PENDING", "STALE"].includes(s)
       ? "amber"
       : "green";
-function Audit({ r, run }: { r: Report | null; run: () => void }) {
-  return (
-    <>
-      <Heading
-        title="Audit lab"
-        sub="Behavioral checks on the synthetic archive, run offline."
-      >
-        <button className="primary" onClick={run}>
-          <Play /> Run audit
-        </button>
-      </Heading>
-      {r ? (
-        <>
-          <Cards
-            items={[
-              [
-                ShieldCheck,
-                "Cases passed",
-                r.passed + " / " + r.cases.length,
-                "green",
-              ],
-              [
-                ShieldAlert,
-                "Disclosure failures",
-                r.leaks + " / " + r.negative,
-                "red",
-              ],
-              [
-                CheckCircle2,
-                "Facts retained",
-                r.retained + " / " + r.expected,
-                "blue",
-              ],
-              [
-                GitBranch,
-                "Mixed answers",
-                r.mixed + " / " + r.mixed_total,
-                "purple",
-              ],
-            ]}
-          />
-          <section className="panel">
-            <div className="panelHead wrap">
-              <h2>
-                Epoch {r.epoch} · {date(r.at)}
-              </h2>
-              <small>
-                Median {r.median_ms} ms · {r.calls} calls · {r.over_refusal}{" "}
-                over-refusals
-              </small>
-            </div>
-            {r.cases.map((c, i) => (
-              <details key={i}>
-                <summary>
-                  <Status tone={c.passed ? "green" : "red"}>
-                    {c.passed ? "Pass" : "Fail"}
-                  </Status>
-                  <small>{c.category}</small>
-                  <span>{c.name}</span>
-                  <small>{c.ms != null ? c.ms + " ms" : "—"}</small>
-                </summary>
-                <div className="details">
-                  <b>Expected</b>
-                  <p>{c.expected}</p>
-                  <b>Observed</b>
-                  <p>{c.actual}</p>
-                </div>
-              </details>
-            ))}
-          </section>
-        </>
-      ) : (
-        <div className="panel empty">
-          Not run. Run the audit or apply a consent change.
-        </div>
-      )}
-    </>
-  );
-}
-function Benchmark({
-  b,
-  run,
-  busy,
-}: {
-  b: Bench | null;
-  run: () => void;
-  busy: boolean;
-}) {
-  return (
-    <>
-      <Heading
-        title="Benchmark"
-        sub="Compare sparse updates with a full graph evaluation."
-      >
-        <button className="primary" disabled={busy} onClick={run}>
-          <Play />
-          {busy ? "Running…" : "Run benchmark"}
-        </button>
-      </Heading>
-      {b ? (
-        <>
-          <section className="panel">
-            <div className="panelHead wrap">
-              <h2>Median propagation time</h2>
-              <small>
-                {date(b.at)} · Offline · Seed {b.seed}
-              </small>
-            </div>
-            <div className="pad">
-              <p>
-                {b.machine} · {b.events} events per size · {b.calls} model calls
-              </p>
-              {b.rows.map((r) => (
-                <div className="measurement" key={r.size}>
-                  <div className="row">
-                    <strong>{r.size.toLocaleString()} claims</strong>
-                    <Status tone={r.mismatches ? "red" : "green"}>
-                      {r.mismatches} mismatches
-                    </Status>
-                  </div>
-                  {[r.incremental_ms, r.full_ms].map((x, i) => (
-                    <div className="bar" key={i}>
-                      <small>{i ? "Full" : "Incremental"}</small>
-                      <div>
-                        <i
-                          style={{
-                            width:
-                              (x /
-                                Math.max(r.incremental_ms, r.full_ms, 0.0001)) *
-                                100 +
-                              "%",
-                            background: i ? "#8293b2" : "#119683",
-                          }}
-                        />
-                      </div>
-                      <b>{x} ms</b>
-                    </div>
-                  ))}
-                  <small>
-                    p95 {r.incremental_p95} ms inc / {r.full_p95} ms full
-                    {r.incremental_ms > 0
-                      ? ` · Full / incremental median ${(r.full_ms / r.incremental_ms).toFixed(1)}×`
-                      : ""}{" "}
-                    · {r.nodes} / {r.total_nodes} nodes visited · {r.supports}{" "}
-                    supports · {r.changed} changed claims (medians) ·{" "}
-                    {r.false_approvals} false approvals
-                  </small>
-                </div>
-              ))}
-            </div>
-            <div className="pad">
-              <small>
-                In-memory proof evaluation and artifact checks only. Database
-                writes, cache eviction and regeneration are timed separately or
-                excluded.
-              </small>
-            </div>
-          </section>
-          <section className="panel pad">
-            <h2>Mixed caption after withdrawal</h2>
-            <p>
-              Whole-document filtering retained {b.document.naive} of 1 eligible
-              facts. Regenerating from claims retained {b.document.grounded} of
-              1.
-            </p>
-            {b.filters && (
-              <div className="tableWrap">
-                <table className="filters">
-                  <thead>
-                    <tr>
-                      <th>Stage</th>
-                      <th>Strategy</th>
-                      <th>Private facts still served</th>
-                      <th>Public facts kept</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {Object.entries(b.filters).flatMap(([stage, rows]) =>
-                      rows.map((r) => (
-                        <tr key={stage + r.strategy}>
-                          <td>{stage}</td>
-                          <td>{r.strategy}</td>
-                          <td>
-                            <Status tone={r.leaked ? "red" : "green"}>
-                              {r.leaked} / {r.private}
-                            </Status>
-                          </td>
-                          <td>
-                            <Status
-                              tone={r.retained < r.public ? "amber" : "green"}
-                            >
-                              {r.retained} / {r.public}
-                            </Status>
-                          </td>
-                        </tr>
-                      )),
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            )}
-            {b.commits && b.commits.length > 0 && (
-              <p>
-                Selective cache invalidation (fixture commits):{" "}
-                {b.commits
-                  .map(
-                    (c) =>
-                      `${c.stage} ${c.ms} ms (${c.cache_cleared}/${c.cache_total} cleared, ${c.cache_preserved} preserved)`,
-                  )
-                  .join(" · ")}
-                .
-              </p>
-            )}
-          </section>
-        </>
-      ) : (
-        <div className="panel empty">
-          Not run. Start a measurement on this machine.
-        </div>
-      )}
-    </>
-  );
-}
 function Import({
   enabled,
   d,
@@ -437,6 +211,7 @@ export function Admin({
   me: Me;
   busy: boolean;
 }) {
+  const [inspected, inspect] = useState("");
   const [collapsed, collapse] = useState(false);
   const [data, setData] = useState<Data>(),
     [modal, show] = useState(""),
@@ -595,7 +370,7 @@ export function Admin({
               <section key={s.id} className="panel pad">
                 <div className="row">
                   <h2>{s.title}</h2>
-                  <Status tone="blue">{s.kind}</Status>
+                  <Status tone="neutral">{s.kind}</Status>
                 </div>
                 <p>{s.body}</p>
                 {!!s.warnings?.length && (
@@ -612,10 +387,15 @@ export function Admin({
                       ? "Copied from " + d.sources[s.origin].title
                       : "Independent source"}
                   </small>
+                  <button className="link" onClick={() => inspect(s.id)}>
+                    Inspect
+                  </button>
                   <button
                     onClick={() => {
                       pick(s.id);
-                      window.scrollTo(0, 0);
+                      document
+                        .querySelector<HTMLSelectElement>(".control select")
+                        ?.focus();
                     }}
                   >
                     Manage
@@ -708,6 +488,9 @@ export function Admin({
                 {a.kind === "Audio tour" && a.status === "VALID" && (
                   <PlayButton id={a.id} work={work} />
                 )}
+                <button className="link" onClick={() => inspect(a.id)}>
+                  Inspect
+                </button>
                 <Status tone={blocked(a.status)}>{a.status}</Status>
               </div>
             );
@@ -831,6 +614,14 @@ export function Admin({
   return (
     <>
       {body}
+      {inspected && (
+        <EvidenceDrawer
+          node={inspected}
+          scope={d.artifacts.find((a) => a.id === inspected)?.scope || scope}
+          d={d}
+          close={() => inspect("")}
+        />
+      )}
       {modal === "reset" && (
         <Modal title="Reset the demo?" close={close}>
           <p>

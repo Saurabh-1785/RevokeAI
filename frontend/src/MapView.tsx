@@ -13,7 +13,7 @@ import {
   GitBranch,
 } from "lucide-react";
 import { scopeName, scopes, type Scope, type Data } from "./api";
-import { Status } from "./Common";
+import { EvidenceDrawer } from "./EvidenceDrawer";
 import { ChangeSummary, FlowEdge } from "./Propagation";
 export const icon = (name: string) =>
   ({
@@ -129,9 +129,7 @@ export function MapView({
       .filter(([a, b]) => a === node || b === node)
       .flatMap(([a, b]) => [a, b]),
   ];
-  const source = d.sources[node],
-    claim = d.claims[node],
-    artifact = art(node);
+
   const newspaperEverAdded = d.events.some((e) => e.source_id === d.newspaper);
   return (
     <section className={"panel map" + (playing ? " propagating" : "")}>
@@ -356,67 +354,12 @@ export function MapView({
         Select a node to inspect
       </div>
       {node && (
-        <div className="inspect">
-          <strong>{label(node)}</strong>
-          {source && (
-            <>
-              <p>{source.body}</p>
-              <p>
-                {source.origin
-                  ? "Copied from " +
-                    label(source.origin) +
-                    (view[node].roots.length
-                      ? " (root: " +
-                        view[node].roots.map(label).join(", ") +
-                        ")"
-                      : "")
-                  : "Independent source"}{" "}
-                · {scopeName(scope)} label{" "}
-                {source.policy[scope] ? "allowed" : "off"} · Effective access{" "}
-                {view[node].stamp ? "allowed" : "blocked"}
-              </p>
-            </>
-          )}
-          {claim && (
-            <>
-              <p>{claim.text}</p>
-              {claim.supports.map((j, i) => (
-                <div key={j.id} className="proof">
-                  {i > 0 && <small>OR</small>}{" "}
-                  {j.members.map((m) => label(m.id)).join(" AND ")}{" "}
-                  <Status
-                    tone={view[node].valid.includes(j.id) ? "green" : "red"}
-                  >
-                    {view[node].valid[0] === j.id
-                      ? "Selected"
-                      : view[node].valid.includes(j.id)
-                        ? "Alternative"
-                        : "Blocked"}
-                  </Status>
-                </div>
-              ))}
-              <p>
-                {view[node].valid.length} valid supports · Roots{" "}
-                {view[node].roots.map(label).join(", ") || "—"}
-              </p>
-            </>
-          )}
-          {artifact && (
-            <>
-              <p>
-                {artifact.status} · Epoch {artifact.generation} ·{" "}
-                {artifact.parent
-                  ? "Derived from " + label(artifact.parent)
-                  : "Direct generation"}
-              </p>
-              {Object.entries(artifact.proofs).map(([id, p]) => (
-                <p key={id}>
-                  {label(id)} ← {p.roots.map(label).join(" + ")}
-                </p>
-              ))}
-            </>
-          )}
-        </div>
+        <EvidenceDrawer
+          d={d}
+          scope={scope}
+          node={node}
+          close={() => select("")}
+        />
       )}
     </section>
   );

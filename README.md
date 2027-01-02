@@ -83,7 +83,7 @@ The offline reader matches plain English wording. A refusal wins over a permissi
 
 ### Before and after
 
-The comparison runs on a fresh in-memory copy of the fixture, always offline, so it never alters the live archive and does not include imported sources. Its verdicts read source permissions directly instead of trusting the graph projection.
+The comparison runs on a fresh in-memory copy of the fixture, always offline, so it never alters the live archive and does not include imported sources. Its verdicts read source permissions directly instead of trusting the graph projection. Select an audience or **Changes only** to narrow the comparison. Totals always cover the entire replay. On phones select a stage above the table. **Inspect** opens the proof for a source or artifact. **Audit lab** groups cases and lets you search expected and observed answers.
 
 ### Reset and development
 

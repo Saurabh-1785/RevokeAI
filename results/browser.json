@@ -17,8 +17,11 @@
     "public-restored",
     "exhibit-restored",
     "compare",
+    "tablet-compare",
+    "mobile-compare",
     "audit",
     "benchmark",
+    "sources",
     "laptop",
     "mobile-overview",
     "mobile-graph",
@@ -26,11 +29,11 @@
   ],
   "consoleErrors": [],
   "networkErrors": [],
-  "responses": 180,
-  "checkedVisitorResponses": 10,
+  "responses": 172,
+  "checkedVisitorResponses": 9,
   "auditPassed": 40,
   "auditCases": 40,
   "privacyChecks": 39,
   "disclosures": 0,
-  "completed": "2027-01-02T01:10:22.394Z"
+  "completed": "2027-01-02T03:19:59.504Z"
 }

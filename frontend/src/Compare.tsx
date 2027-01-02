@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import {
-  ArrowUp,
+  ArrowRight,
   EyeOff,
   FileText,
-  MessagesSquare,
   SearchCheck,
-  ShieldCheck,
+  MessagesSquare,
+  Users,
 } from "lucide-react";
 import { api, type Comparison, type Work } from "./api";
 import { Cards, Heading, Status } from "./Common";
@@ -15,32 +15,125 @@ const presets = [
   "Which interview mentioned the ribbons?",
   "What song did the children sing?",
 ];
+type Cell = Comparison["stages"][number]["cells"][number];
+
+function Evidence({
+  cell,
+  previous,
+  baseline,
+  changes,
+}: {
+  cell: Cell;
+  previous?: Cell;
+  baseline: boolean;
+  changes: boolean;
+}) {
+  const withheld = cell.withheld.filter(
+    (w) => !changes || !previous?.withheld.some((s) => s.text === w.text),
+  );
+  const sentences = cell.sentences.filter((s) => !changes || s.change);
+  if (!sentences.length && !withheld.length)
+    return <small>{baseline ? "Original answer" : "No changes"}</small>;
+  return (
+    <>
+      {sentences
+        .filter((s) => s.sources.length)
+        .map((s) => {
+          const state = s.change || (baseline ? "Original" : "Kept");
+          return (
+            <div key={s.text} className="line">
+              <Status
+                tone={
+                  s.change === "new source"
+                    ? "blue"
+                    : baseline
+                      ? "neutral"
+                      : "green"
+                }
+              >
+                {state}
+              </Status>
+              <div>{s.text}</div>
+              {s.sources.map((t) => (
+                <span key={t} className="cite">
+                  <FileText />
+                  {t}
+                </span>
+              ))}
+            </div>
+          );
+        })}
+      {withheld.map((s) => (
+        <div key={s.text} className="line withheld">
+          <Status tone="red">Withdrawn</Status>
+          <s>{s.text}</s>
+          <small>No allowed source</small>
+        </div>
+      ))}
+      {sentences
+        .filter((s) => !s.sources.length)
+        .map((s) => (
+          <p className="gap" key={s.text}>
+            {s.text}
+          </p>
+        ))}
+    </>
+  );
+}
 
 export function Compare({ work, busy }: { work: Work; busy: boolean }) {
   const [question, write] = useState(presets[0]),
-    [result, set] = useState<Comparison>();
+    [result, set] = useState<Comparison>(),
+    [audience, filter] = useState(""),
+    [changes, toggle] = useState(false),
+    [stage, select] = useState(0);
   const run = (q: string) => {
-    if (busy) return;
     write(q);
     work(async () =>
       set(await api<Comparison>("admin/compare", { question: q })),
     );
   };
   useEffect(() => run(presets[0]), []);
+  const audiences = result?.stages[0].cells || [];
+  const rows = audiences
+    .map((c, row) => ({ name: c.audience, row }))
+    .filter(
+      ({ name, row }) =>
+        (!audience || name === audience) &&
+        (!changes ||
+          result?.stages.some(
+            (s) =>
+              s.cells[row].withheld.length ||
+              s.cells[row].sentences.some((t) => t.change),
+          )),
+    );
   return (
     <>
       <Heading
         title="Before & after"
-        sub="One question, every audience, at each step of Lina’s story."
+        sub="Replay the same question on a separate copy of the demo archive."
       />
-      <section className="panel pad chat compareAsk">
-        <div className="suggest">
-          {presets.map((q) => (
-            <button key={q} disabled={busy} onClick={() => run(q)}>
-              {q}
-            </button>
-          ))}
-        </div>
+      {result && (
+        <Cards
+          items={[
+            [
+              EyeOff,
+              "Private details that survived",
+              result.leaked,
+              result.leaked ? "red" : "green",
+            ],
+            [
+              SearchCheck,
+              "Allowed facts lost",
+              result.lost,
+              result.lost ? "red" : "green",
+            ],
+            [MessagesSquare, "Answers compared", result.answers, "neutral"],
+            [Users, "Audiences", audiences.length, "neutral"],
+          ]}
+        />
+      )}
+      <section className="panel compareAsk">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -48,105 +141,120 @@ export function Compare({ work, busy }: { work: Work; busy: boolean }) {
           }}
         >
           <textarea
+            rows={1}
             aria-label="Question to compare"
-            maxLength={1000}
-            rows={2}
-            required
             value={question}
+            maxLength={1000}
             onChange={(e) => write(e.target.value)}
           />
-          <button
-            aria-label="Compare answers"
-            className="primary"
-            disabled={!question.trim() || busy}
+          <select
+            className="presets"
+            aria-label="Example questions"
+            value=""
+            onChange={(e) => write(e.target.value)}
           >
-            <ArrowUp />
+            <option disabled value="">
+              Examples
+            </option>
+            {presets.map((q, i) => (
+              <option key={q} value={q}>
+                {["Ferry and ribbons", "Interview", "Farewell song"][i]}
+              </option>
+            ))}
+          </select>
+          <button className="primary" disabled={busy || !question.trim()}>
+            Compare
+            <ArrowRight />
           </button>
         </form>
-        <small>
-          Runs on a fresh copy of the demo archive. Your live archive is not
-          changed.
-        </small>
+        {result && (
+          <div className="filterBar">
+            <select
+              aria-label="Audience"
+              value={audience}
+              onChange={(e) => filter(e.target.value)}
+            >
+              <option value="">All audiences</option>
+              {audiences.map((c) => (
+                <option key={c.audience}>{c.audience}</option>
+              ))}
+            </select>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={changes}
+                onChange={(e) => toggle(e.target.checked)}
+              />
+              Changes only
+            </label>
+            <small>Totals include all audiences and stages.</small>
+          </div>
+        )}
       </section>
       {result && (
         <>
-          <Cards
-            items={[
-              [
-                EyeOff,
-                "Private details that survived",
-                result.leaked,
-                result.leaked ? "red" : "green",
-              ],
-              [
-                SearchCheck,
-                "Allowed facts lost",
-                result.lost,
-                result.lost ? "red" : "green",
-              ],
-              [MessagesSquare, "Answers compared", result.answers, "blue"],
-              [ShieldCheck, "Audiences", 4, "purple"],
-            ]}
-          />
-          <section className="panel tableWrap compareWrap">
-            <table className="compare">
-              <thead>
-                <tr>
-                  <th>Audience</th>
-                  {result.stages.map((s) => (
-                    <th key={s.title}>
-                      {s.title}
-                      <small>{s.note}</small>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {result.stages[0].cells.map((first, row) => (
-                  <tr key={first.audience}>
-                    <th>{first.audience}</th>
-                    {result.stages.map((stage) => {
-                      const c = stage.cells[row];
-                      return (
-                        <td key={stage.title}>
-                          <Status
-                            tone={c.status === "answered" ? "green" : "amber"}
-                          >
-                            {c.status}
-                          </Status>
-                          {c.sentences.map((s, i) => (
-                            <div
-                              key={i}
-                              className={
-                                "line" + (s.sources.length ? "" : " gap")
-                              }
-                            >
-                              {s.text}
-                              {s.sources.map((t) => (
-                                <span key={t} className="cite">
-                                  <FileText />
-                                  {t}
-                                </span>
-                              ))}
-                              {s.change && (
-                                <Status tone="blue">{s.change}</Status>
-                              )}
-                            </div>
-                          ))}
-                          {c.withheld.map((w) => (
-                            <div key={w.text} className="line withheld">
-                              <s>{w.text}</s>
-                              <Status tone="red">No allowed source</Status>
-                            </div>
-                          ))}
-                        </td>
-                      );
-                    })}
+          {question !== result.question && (
+            <p>Showing results for “{result.question}”</p>
+          )}
+          <div className="stageTabs toggle" role="group" aria-label="Stage">
+            {result.stages.map((s, i) => (
+              <button
+                key={s.title}
+                aria-pressed={stage === i}
+                className={stage === i ? "selected" : ""}
+                onClick={() => select(i)}
+              >
+                {s.title}
+              </button>
+            ))}
+          </div>
+          {rows.length ? (
+            <section className="panel compareWrap">
+              <table className="compare">
+                <thead>
+                  <tr>
+                    <th scope="col">Audience</th>
+                    {result.stages.map((s, i) => (
+                      <th
+                        key={s.title}
+                        scope="col"
+                        className={i === stage ? "current" : ""}
+                      >
+                        {s.title}
+                        <small>{s.note}</small>
+                      </th>
+                    ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </section>
+                </thead>
+                <tbody>
+                  {rows.map(({ row, name }) => (
+                    <tr key={name}>
+                      <th scope="row">
+                        <span>{name}</span>
+                      </th>
+                      {result.stages.map((s, i) => (
+                        <td
+                          key={s.title}
+                          className={i === stage ? "current" : ""}
+                        >
+                          <Evidence
+                            cell={s.cells[row]}
+                            previous={result.stages[i - 1]?.cells[row]}
+                            baseline={i === 0}
+                            changes={changes}
+                          />
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
+          ) : (
+            <div className="panel empty">
+              No changes for this audience. Clear the filter to see all answers.
+            </div>
+          )}
         </>
       )}
     </>

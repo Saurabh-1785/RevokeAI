@@ -147,11 +147,17 @@ try {
   await shot(a, "overview");
   await a.locator(".node").filter({ hasText: "Ferry departure" }).click();
   await a.getByText("2 valid supports", { exact: false }).waitFor();
+  await a.keyboard.press("Escape");
+  assert.match(
+    await a.evaluate(() => document.activeElement.textContent),
+    /Ferry departure/,
+  );
   await a.locator(".node").filter({ hasText: "Corroborated account" }).click();
   await a
     .locator(".inspect")
     .getByText(/AND Ferry timetable/)
     .waitFor();
+  await click(a, "Close");
   await click(a, "Preview revocation");
   await click(a, "Cancel");
   await epoch(a, 1);
@@ -294,6 +300,7 @@ try {
   await a.locator(".node").filter({ hasText: "Copied report" }).click();
   await a.getByText(/Copied from .*blocked/).waitFor();
   await shot(a, "lineage");
+  await a.keyboard.press("Escape");
   await click(a, "Research");
   await click(a, "Public");
   await click(a, "Artifacts");
@@ -303,6 +310,9 @@ try {
     .first()
     .waitFor();
   await shot(a, "artifacts");
+  await a.locator(".artifact").first().getByText("Inspect").click();
+  await a.getByText("Technical proof").waitFor();
+  await click(a, "Close");
   await click(a, "Rebuild public set");
   await a.getByText("Public artifacts regenerated").waitFor();
   await click(a, "Overview");
@@ -352,6 +362,24 @@ try {
   const scores = await a.locator(".stat strong").allTextContents();
   assert.deepEqual(scores.slice(0, 3), ["0", "0", "12"]);
   await shot(a, "compare");
+  assert(
+    await button(a, "Compare").evaluate(
+      (b) =>
+        b.closest("form").getBoundingClientRect().bottom >=
+        b.getBoundingClientRect().bottom,
+    ),
+  );
+  await a.getByLabel("Audience", { exact: true }).selectOption("Visitor");
+  await a.getByText("Changes only").click();
+  assert.equal(await a.locator(".compare tbody tr").count(), 1);
+  await a.locator(".compare").getByText("returned", { exact: true }).waitFor();
+  await a.setViewportSize({ width: 768, height: 960 });
+  await shot(a, "tablet-compare");
+  await a.setViewportSize({ width: 390, height: 844 });
+  await click(a, "After Lina withdraws");
+  assert.equal(await a.locator(".compare td:visible").count(), 1);
+  await shot(a, "mobile-compare");
+  await a.setViewportSize({ width: 1440, height: 960 });
   await click(a, "Audit lab");
   const audit = a.waitForResponse((r) => r.url().endsWith("/audit/run"));
   await click(a, "Run audit");
@@ -362,7 +390,17 @@ try {
     await (await a.request.get("/api/admin/audit/results")).json(),
     report,
   );
-  await a.locator("details").first().click();
+  await a.locator(".auditGroup").first().waitFor();
+  await a.getByText("Failures only").click();
+  await a.getByText(/No matching cases/).waitFor();
+  await click(a, "Clear filters");
+  await a.getByLabel("Category", { exact: true }).selectOption({ index: 1 });
+  assert.equal(await a.locator(".auditGroup").count(), 1);
+  await a.getByLabel("Category", { exact: true }).selectOption({ index: 0 });
+  await a.getByLabel("Search cases").fill(report.cases[0].name);
+  assert((await a.locator(".auditGroup details").count()) > 0);
+  await a.getByLabel("Search cases").clear();
+  await a.locator("details summary").first().click();
   await shot(a, "audit");
   await click(a, "Benchmark");
   await click(a, "Run benchmark");
@@ -379,6 +417,10 @@ try {
   await a.getByText("Speaker name filter").first().waitFor();
   await shot(a, "benchmark");
   await click(a, "Sources");
+  await a.getByText("Inspect", { exact: true }).first().click();
+  await a.getByText("Technical proof").waitFor();
+  await click(a, "Close");
+  await shot(a, "sources");
   await click(a, "Import document");
   await a.locator("input[type=file]").setInputFiles({
     name: "puffins.json",

@@ -1,4 +1,4 @@
-import { useRef, useEffect, type ReactNode } from "react";
+import { useRef, useLayoutEffect, type ReactNode } from "react";
 import { X, type LucideIcon } from "lucide-react";
 export function Status({
   children,
@@ -29,6 +29,7 @@ export function Heading({
   );
 }
 export function Modal({
+  className,
   title,
   children,
   close,
@@ -36,13 +37,16 @@ export function Modal({
   title: string;
   children: ReactNode;
   close: () => void;
+  className?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    ref.current?.showModal();
+  useLayoutEffect(() => {
+    const dialog = ref.current!;
+    dialog.showModal();
+    return () => dialog.close();
   }, []);
   return (
-    <dialog ref={ref} onCancel={close}>
+    <dialog aria-label={title} className={className} ref={ref} onCancel={close}>
       <div className="panelHead">
         <h2>{title}</h2>
         <button aria-label="Close" onClick={close} className="plain">
