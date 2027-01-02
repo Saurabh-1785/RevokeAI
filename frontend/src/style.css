@@ -972,27 +972,11 @@ dialog p {
   min-height: 78px;
   font-size: 15px;
 }
-.chat form button {
+.compareAsk form button {
   position: absolute;
   right: 15px;
   bottom: 15px;
   padding: 10px;
-}
-.answer {
-  padding: 23px;
-  background: #f6fbfa;
-  border: 1px solid #d0e8e3;
-  border-radius: 12px;
-  margin-top: 24px;
-}
-.answer h2 svg {
-  color: var(--teal);
-}
-.answer p {
-  font-size: 17px;
-  color: #172f44;
-  line-height: 1.65;
-  margin: 15px 0;
 }
 .refs {
   margin: 10px 0;
@@ -1239,12 +1223,6 @@ dialog p {
   .bar {
     grid-template-columns: 78px 1fr 72px;
   }
-  .answer {
-    padding: 15px;
-  }
-  .answer p {
-    font-size: 15px;
-  }
   .toast {
     width: 90%;
   }
@@ -1330,12 +1308,7 @@ dialog p {
   padding: 8px 10px;
   border-bottom: 1px solid #e3e8ef;
 }
-.answer sup {
-  color: #08745f;
-  font-size: 11px;
-  font-weight: 680;
-  margin-left: 2px;
-}
+
 .answer .gap,
 .line.gap {
   color: var(--muted);
@@ -1595,5 +1568,289 @@ label.check {
 @keyframes fadeEdge {
   to {
     opacity: 0;
+  }
+}
+
+.roles {
+  border: 0;
+  padding: 0;
+  margin: 0 0 20px;
+}
+.roles legend {
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.roles label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--line);
+  padding: 12px;
+  margin: 8px 0;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.roles label:has(:checked) {
+  background: #f0faf7;
+  border-color: var(--teal);
+}
+.roles input {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  accent-color: var(--teal);
+  margin: 0;
+}
+.roles b,
+.roles small {
+  display: block;
+}
+.roles b {
+  font-size: 14px;
+  color: var(--ink);
+}
+.roles small {
+  font-weight: 450;
+}
+.body:has(.workspace) {
+  background: #faf8f3;
+  min-height: 100dvh;
+}
+.content:has(.workspace) {
+  padding-bottom: 0;
+}
+.workspace {
+  max-width: 850px;
+  --serif: Georgia, "Times New Roman", serif;
+}
+.workspace .heading {
+  padding-bottom: 20px;
+  border-bottom: 1px solid #dedbd2;
+}
+.workspace h1,
+.welcome h2 {
+  font-family: var(--serif);
+  font-size: 38px;
+  font-weight: 500;
+}
+.workspace .heading p {
+  font-size: 15px;
+}
+.conversation {
+  display: flex;
+  flex-direction: column;
+  min-height: min(490px, 65dvh);
+  padding-bottom: 14px;
+}
+.visitor .conversation,
+.classroom .conversation {
+  min-height: calc(100dvh - 231px);
+}
+.welcome,
+.archiveUpdate {
+  margin: auto 0;
+  padding: 24px 0 40px;
+}
+.welcome > svg {
+  width: 36px;
+  height: 36px;
+  color: var(--teal);
+}
+.welcome h2 {
+  margin: 10px 0 24px;
+}
+.welcome .suggest {
+  display: grid;
+  gap: 0;
+}
+.welcome .suggest button {
+  color: var(--ink);
+  font-size: 16px;
+  padding: 16px 0;
+  background: none;
+  justify-content: space-between;
+  border: 0;
+  border-top: 1px solid #dedbd2;
+  border-radius: 0;
+}
+.welcome .suggest button:hover {
+  color: var(--teal);
+}
+.welcome .suggest svg {
+  width: 20px;
+}
+.prompt {
+  padding: 13px 19px;
+  border: 1px solid #d9e7e4;
+  background: #edf5f1;
+  font-size: 15px;
+  color: #22483e;
+  border-radius: 16px 16px 2px 16px;
+  width: fit-content;
+  max-width: 88%;
+  margin: 10px 0 24px auto;
+  overflow-wrap: anywhere;
+}
+.answer {
+  padding: 6px 0 26px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid #dedbd2;
+  overflow-wrap: anywhere;
+}
+.answer h2,
+.checked {
+  color: var(--teal);
+}
+.answer p {
+  font: 22px/1.66 var(--serif);
+  color: var(--ink);
+  margin: 12px 0 18px;
+}
+.answer .gap {
+  display: block;
+  font:
+    15px/1.6 "Inter Variable",
+    sans-serif;
+  margin-top: 10px;
+}
+.checked,
+.sourceCard b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.checked {
+  margin-top: 14px;
+}
+.technical summary {
+  display: list-item;
+  padding: 10px 0;
+  color: var(--muted);
+}
+.citation {
+  position: relative;
+  display: inline-block;
+  vertical-align: super;
+  font:
+    600 12px "Inter Variable",
+    sans-serif;
+  margin-inline: 3px;
+}
+.citation button {
+  border-radius: 50%;
+  height: 25px;
+  width: 25px;
+  padding: 0;
+  background: #dceee8;
+  color: #085547;
+  border: 1px solid transparent;
+}
+.citation button:hover,
+.citation button[aria-expanded="true"] {
+  background: var(--teal);
+  color: white;
+}
+.sourceCard {
+  position: absolute;
+  z-index: 3;
+  width: min(310px, 88vw);
+  padding: 16px;
+  border: 1px solid var(--line);
+  background: white;
+  box-shadow: 0 10px 30px #10203524;
+  border-radius: var(--radius);
+  font:
+    15px/1.5 "Inter Variable",
+    sans-serif;
+  max-height: 42dvh;
+  overflow: auto;
+}
+.sourceCard b {
+  color: var(--teal);
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+.composer {
+  position: sticky !important;
+  bottom: 12px;
+  background: white;
+  border: 1px solid #a5b5b3;
+  border-radius: 16px;
+  box-shadow:
+    0 6px 16px #17253a0b,
+    0 15px #faf8f3;
+  margin-top: auto;
+  padding: 9px 13px;
+  z-index: 2;
+}
+.composer:focus-within {
+  border-color: var(--teal);
+}
+.chat .composer textarea {
+  border: 0;
+  resize: none;
+  font-size: 16px;
+  min-height: 56px;
+  padding: 6px;
+}
+.composer select {
+  border-color: transparent;
+  font-size: 13px;
+  color: var(--muted);
+}
+.composer button {
+  padding: 10px;
+  border-radius: 50%;
+}
+[role="log"] {
+  scroll-margin-bottom: 160px;
+}
+[role="log"] > div:last-child {
+  scroll-margin-bottom: 165px;
+}
+.archiveUpdate {
+  color: var(--ink);
+  font-size: 17px;
+}
+@media (max-width: 720px) {
+  .workspace h1,
+  .welcome h2 {
+    font-size: 31px;
+  }
+  .workspace .heading {
+    margin-bottom: 12px;
+    padding-bottom: 12px;
+  }
+  .workspace .heading p {
+    font-size: 14px;
+  }
+  .answer p {
+    font-size: 20px;
+  }
+  .prompt {
+    font-size: 14px;
+  }
+  .roles label {
+    padding: 10px;
+  }
+  .welcome {
+    padding-block: 16px;
+  }
+  .welcome .suggest button {
+    font-size: 14px;
+  }
+  .conversation {
+    min-height: 0;
+  }
+  .composer {
+    bottom: 6px;
+  }
+  .workspace .heading .actions {
+    order: -1;
+  }
+  .workspace .heading {
+    flex-direction: column;
+    gap: 6px;
   }
 }

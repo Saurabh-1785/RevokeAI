@@ -4,6 +4,7 @@
     "sign-in",
     "overview",
     "public-before",
+    "citation",
     "letter",
     "preview",
     "withdrawal",
@@ -25,11 +26,11 @@
   ],
   "consoleErrors": [],
   "networkErrors": [],
-  "responses": 146,
+  "responses": 180,
   "checkedVisitorResponses": 10,
   "auditPassed": 40,
   "auditCases": 40,
   "privacyChecks": 39,
   "disclosures": 0,
-  "completed": "2027-01-02T01:07:03.442Z"
+  "completed": "2027-01-02T01:10:22.394Z"
 }

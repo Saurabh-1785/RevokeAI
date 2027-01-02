@@ -61,7 +61,7 @@ Open **http://127.0.0.1:8000/**. If the port is occupied, run `REVOKE_PORT=8131 
 | Museum staff | staff | study-local | Research and public exhibit |
 | Public visitor | visitor | visit-local | Public chat and authorized editions |
 
-These are documented synthetic demo accounts. Keep the service local. Use separate browser profiles for simultaneous roles. Sessions are signed, HTTP-only, SameSite Strict and expire after eight hours or a server restart. Logging out removes the session on the server. The server accepts same-origin JSON writes with a custom header. The browser keeps no conversation in local storage.
+These are documented synthetic demo accounts. Keep the service local. Use separate browser profiles for simultaneous roles. Sessions are signed, HTTP-only, SameSite Strict and expire after eight hours or a server restart. Logging out removes the session on the server. The server accepts same-origin JSON writes with a custom header. Conversations live in memory and clear on navigation, logout or a detected policy change. Select a citation number to see exactly which sentence it supports. Public chat and exhibit pages avoid echoing free-form questions because a question can itself contain a private detail. Staff can expand **Technical details** for routing and timing.
 
 ### Release evidence
 
@@ -106,7 +106,7 @@ Optional live mode uses a server-side HTTPS Chat Completions-compatible endpoint
 
 - **Live enabled** indicates configuration only. Each answer reports its mode, service latency and provider attempts. A cache hit reuses its original ordering mode and needs no new call. The API reports validated usage for the selected response in `tokens` and the sum of known usage across ordering attempts in `reported_tokens` when complete. Missing usage stays null. Invalid JSON, unapproved IDs, timeouts and provider errors fall back to approved clauses. Each HTTP operation uses a five-second timeout and no automatic retries.
 - **Send for extraction** is a separate opt-in administrator action. Only the submitted synthetic document is sent for this request. The app validates unique verbatim spans and requires human review. An invalid suggestion can be replaced with offline line review. The public ordering request only sends selected, authorized fixture claims. The question-matching request also sends the visitor's question and approved public claims, which can include approved imported sentences. Both exclude chat history, withdrawn or unapproved claims, source documents and audit data. Research questions are never sent. A consent letter is sent only when an admin ticks the box for it.
-- To smoke-test with your own authorized provider, ask the initial mixed question in a fresh visitor session and inspect the mode. In the administrator import form, try a short synthetic paragraph and inspect the pending quotes before approving. Live requests may incur charges. No live call was made during this build.
+- To smoke-test with your own authorized provider, ask the first public suggestion from a fresh administrator session and expand **Technical details**. In the administrator import form, try a short synthetic paragraph and inspect the pending quotes before approving. Live requests may incur charges. No live call was made during this build.
 
 ## Tests and measurements
 

@@ -6,7 +6,7 @@ Ask the same visitor question three times. Pause after each answer so the judges
 
 ## Before recording
 
-Open the [running release](http://127.0.0.1:8131/) or run `bash scripts/start.sh` and open [port 8000](http://127.0.0.1:8000/). Use one address in three separate browser profiles. Regular tabs share a login. Keep **Offline** visible and use a viewport of at least 1440 × 780.
+Open the [running release](http://127.0.0.1:8131/) or run `bash scripts/start.sh` and open [port 8000](http://127.0.0.1:8000/). Use one address in three separate browser profiles. Regular tabs share a login. Keep **Offline** visible in the admin window and use a viewport of at least 1440 × 780.
 
 | Window | Account | Password | Start on |
 |---|---|---|---|
@@ -16,7 +16,7 @@ Open the [running release](http://127.0.0.1:8131/) or run `bash scripts/start.sh
 
 Start with **4 public claims** and **Harbor Gazette** pending. For a repeat rehearsal, use **Overview → Reset demo → Confirm reset** on a disposable archive. This clears imports and history.
 
-**Visitor question** — “Was there a ferry at six, and why did the crowd carry blue ribbons?” Use the first suggestion every time.
+**Visitor question** — “What’s the story of the morning at the pier?” Choose the first suggestion, then type the same question again after each change.
 
 ## Live walkthrough
 
@@ -25,11 +25,11 @@ Speak only the last column. Switch windows while speaking. Let the judges hear a
 | Time | Do this | Point to | Say this |
 |---|---|---|---|
 | 0:00–0:15 | **Admin → Overview**. Follow **Original archive** and select **Ferry departure**. | Two sources support the same fact. | “Lina wants her interview taken off public display. But it’s already in a chatbot, captions and an audio tour. Can the museum protect her story and still answer visitors?” |
-| 0:15–0:27 | **Visitor**. Ask the question twice, then open **Artifacts**. | The original answer, then **Cache hit**. | “Right now, visitors learn three things. The ferry left at six. People carried blue ribbons. And the ribbons honored the old ferry captain.” |
+| 0:15–0:27 | **Visitor**. Ask the question, select a citation, then open **Artifacts**. | The original answer and its source card. | “Right now, visitors learn three things. The ferry left at six. People carried blue ribbons. And the ribbons honored the old ferry captain.” |
 | 0:27–0:43 | **Admin → Read consent letter → Read letter**, then **Preview this change**. | **Ferry departure → Ferry timetable**, five affected artifacts, research unchanged. | “This is Lina’s own letter. RevokeAI reads it as: withdraw public use, keep research. Here’s what would change. The timetable independently proves the departure. Only the interview explains the ribbons. Five public outputs are affected. Nothing has changed yet.” |
 | 0:43–0:56 | **Visitor → Play tour**. Immediately switch to **Admin → Apply change**. Watch the blue edge switch to **Ferry timetable**, then select **Copied report** on the graph. | The old player disappears on refresh. The copy is blocked. | “Listen as the old tour stops. This report is labeled public, but it copied Lina’s interview. A copy doesn’t count as independent evidence.” |
 | 0:56–1:08 | **Visitor → Public chat**. Repeat the question. Pause. | **Partial**, **06:00**, one timetable citation. | “Same question. Six o’clock survives. The answer makes no claim about the ribbons and gives no hint about Lina.” |
-| 1:08–1:28 | **Staff → Private research**. Click “Which interview mentioned the ribbons?” Switch to **Public exhibit**. Click the translation suggestion, **Generate Spanish caption**, then **Play tour**. | Lina’s interview in research. Only “El ferry salió a las 06:00.” in the exhibit. | “Lina still allows private research. Watch what happens when that same employee prepares a public exhibit. RevokeAI builds the Spanish caption and tour from the timetable alone.” |
+| 1:08–1:28 | **Staff → Private research**. Ask “Which interview mentioned the ribbons?” Switch to **Public exhibit**. Click the translation suggestion, **Generate Spanish caption**, then **Play tour**. | Lina’s interview in research. Only “El ferry salió a las 06:00.” in the exhibit. | “Lina still allows private research. Watch what happens when that same employee prepares a public exhibit. RevokeAI builds the Spanish caption and tour from the timetable alone.” |
 | 1:28–1:44 | **Admin → Overview → Add newspaper → Apply change**. **Visitor**. Repeat the question once more. | Two citations. Point to **Ferry timetable**, then **Harbor Gazette**. | “The Gazette independently confirms that people carried blue ribbons. Now the time and the ribbons are public. The reason stays private. Lina’s interview is still off public display.” |
 | 1:44–2:00 | **Admin → See the proof → Compare answers**. Then open **Audit lab**. | The two zeros, then the crossed-out sentences. Live pass count. | “Same question, four audiences, before and after. No private detail survived, and no allowed fact was lost. Every sentence shows its source. Each consent change also triggers 40 automatic checks.” |
 

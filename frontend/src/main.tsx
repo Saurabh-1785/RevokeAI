@@ -69,7 +69,9 @@ function Login({
       <section className="cover">
         <Logo />
         <div className="coverCopy">
-          <span className="eyebrow">MUSEUM ARCHIVE &nbsp; / &nbsp; 01</span>
+          <span className="eyebrow">
+            MARITIME MUSEUM &nbsp; / &nbsp; ARCHIVE
+          </span>
           <h1>
             Memory with
             <br />
@@ -119,22 +121,43 @@ function Login({
           </div>
           <h1>Sign in to the archive</h1>
           <p>Choose your local demo account.</p>
-          <label>
-            Account
-            <select
-              value={username}
-              onChange={(e) => {
-                setUser(e.target.value);
-                setPass("");
-              }}
-            >
-              {["admin", "staff", "visitor"].map((u, i) => (
-                <option value={u} key={u}>
-                  {["Administrator", "Museum staff", "Public visitor"][i]}
-                </option>
-              ))}
-            </select>
-          </label>
+          <fieldset className="roles">
+            <legend>Account</legend>
+            {[
+              [
+                "admin",
+                "Administrator",
+                "Manage consent and inspect every source.",
+              ],
+              [
+                "staff",
+                "Museum staff",
+                "Research, prepare lessons and build exhibits.",
+              ],
+              [
+                "visitor",
+                "Public visitor",
+                "Ask questions and listen to the public tour.",
+              ],
+            ].map(([value, name, scope]) => (
+              <label key={value}>
+                <input
+                  type="radio"
+                  name="account"
+                  value={value}
+                  checked={username === value}
+                  onChange={() => {
+                    setUser(value);
+                    setPass("");
+                  }}
+                />
+                <span>
+                  <b>{name}</b>
+                  <small>{scope}</small>
+                </span>
+              </label>
+            ))}
+          </fieldset>
           <label>
             Password
             <input
@@ -164,10 +187,17 @@ function App() {
     [busy, setBusy] = useState(false),
     [notice, setNotice] = useState(""),
     [failure, setFailure] = useState("");
+  const [updated, setUpdated] = useState(false);
   const applied = useRef<number | null>(null);
   const previous = useRef<Me | undefined>(undefined);
   const start = (m: Me) => {
     const old = previous.current;
+    if (m.role !== old?.role) setUpdated(false);
+    else if (m.epoch !== old?.epoch) {
+      setUpdated(true);
+      setNotice("");
+      setFailure("");
+    }
     if (m.role !== old?.role) {
       applied.current = null;
       go(
@@ -250,6 +280,7 @@ function App() {
           key={name}
           className={name === page ? "active" : ""}
           onClick={() => {
+            setUpdated(false);
             go(name);
             menu(false);
             setFailure("");
@@ -352,15 +383,19 @@ function App() {
             <strong>{page}</strong>
           </div>
           <div className="spacer" />
-          <span
-            className={"mode" + (me.mode === "Live enabled" ? " live" : "")}
-          >
-            <i />
-            {me.mode}
-          </span>
-          <span className="epoch">
-            <History /> Epoch {me.epoch}
-          </span>
+          {me.role !== "visitor" && (
+            <>
+              <span
+                className={"mode" + (me.mode === "Live enabled" ? " live" : "")}
+              >
+                <i />
+                {me.mode}
+              </span>
+              <span className="epoch">
+                <History /> Epoch {me.epoch}
+              </span>
+            </>
+          )}
         </header>
         <main className={"content " + (busy ? "busy" : "")} aria-busy={busy}>
           {admin &&
@@ -377,6 +412,7 @@ function App() {
             />
           ) : (
             <Workspace
+              updated={updated}
               key={[page, me.role, me.epoch].join("-")}
               {...{ page, me, work, busy }}
             />

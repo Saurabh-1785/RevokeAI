@@ -72,7 +72,7 @@ async function login(role, password, width = 1440) {
     }
   });
   await p.goto(base);
-  await p.getByLabel("Account").selectOption(role);
+  await p.locator(`input[value="${role}"]`).check();
   if (role === "admin") await shot(p, "sign-in");
   await p.getByLabel("Password").fill(password);
   await click(p, "Sign in");
@@ -80,6 +80,7 @@ async function login(role, password, width = 1440) {
   return p;
 }
 async function ask(p, query, typed = false) {
+  const count = await p.locator(".answer").count();
   const response = p.waitForResponse((r) => r.url().endsWith("/api/chat"));
   if (typed) {
     await p.getByLabel("Question", { exact: true }).fill(query);
@@ -87,7 +88,11 @@ async function ask(p, query, typed = false) {
   } else await click(p, query);
   const data = await (await response).json();
   for (const s of data.sentences)
-    await p.locator(".answer").getByText(s.text, { exact: true }).waitFor();
+    await p
+      .locator(".answer")
+      .nth(count)
+      .getByText(s.text, { exact: true })
+      .waitFor();
   assert.equal(data.sentences.map((s) => s.text).join(" "), data.answer);
   return data;
 }
@@ -98,7 +103,33 @@ const noLeak = (text) =>
     text,
     /Lina|captain|capitán|interview|copied report|\bfe01\b|\bbb04\b|MX7Q|commemorat/i,
   );
+async function clean(p, hidden = true) {
+  const data = await p.evaluate(() =>
+    JSON.stringify([
+      document.documentElement.outerHTML,
+      localStorage,
+      sessionStorage,
+      location.href,
+    ]),
+  );
+  noLeak(data);
+  if (hidden) assert.doesNotMatch(data, /ribbon|cinta|gazette/i);
+  assert.deepEqual(
+    await p.evaluate(() => [localStorage.length, sessionStorage.length]),
+    [0, 0],
+  );
+}
+const updated = "The archive was updated. Ask again for a current answer.";
+const prompt = "What’s the story of the morning at the pier?";
 async function epoch(p, n) {
+  if (
+    await p.locator(".profile").getByText("Visitor", { exact: true }).count()
+  ) {
+    await p.waitForResponse(
+      async (r) => r.url().endsWith("/auth/me") && (await r.json()).epoch === n,
+    );
+    return;
+  }
   await p
     .locator("header")
     .getByText("Epoch " + n, { exact: true })
@@ -125,9 +156,30 @@ try {
   await click(a, "Cancel");
   await epoch(a, 1);
   const v = await login("visitor", "visit-local");
-  assert.match((await ask(v, mixed)).answer, /captain/);
-  assert((await ask(v, mixed)).cached);
+  assert.match((await ask(v, mixed, true)).answer, /captain/);
+  assert((await ask(v, mixed, true)).cached);
+  assert.equal(await v.locator(".answer").count(), 2);
   await shot(v, "public-before");
+  const history = await login("visitor", "visit-local");
+  const first = await ask(history, prompt);
+  assert.match(first.answer, /captain/);
+  const cite = history.locator(".citation button").first();
+  await cite.hover();
+  const tip = history.getByRole("tooltip");
+  await tip.getByText(/Lina/).waitFor();
+  assert((await tip.innerText()).includes(first.sentences[0].text));
+  await history.mouse.move(1, 1);
+  await cite.focus();
+  await tip.waitFor();
+  await history.keyboard.press("Escape");
+  await tip.waitFor({ state: "detached" });
+  await cite.click();
+  await tip.waitFor();
+  await history.screenshot({ path: dir + "/citation.png" });
+  shots.push("citation");
+  await ask(history, mixed, true);
+  await cite.click();
+  await tip.waitFor();
   await click(v, "Artifacts");
   await button(v, "Play tour").waitFor();
   const staff = await login("staff", "study-local");
@@ -157,6 +209,10 @@ try {
   await a.evaluate(() => window.scrollTo(0, 0));
   await shot(a, "withdrawal");
   await epoch(v, 2);
+  await history.getByText(updated).waitFor();
+  assert.equal(await history.locator(".answer,.sourceCard").count(), 0);
+  await clean(history);
+  await history.context().close();
   capture = true;
   for (const path of ["/api/public/sources", "/api/artifacts"]) {
     const response = await v.request.get(path);
@@ -175,13 +231,14 @@ try {
   assert.equal(await button(v, "Stop").count(), 0);
   assert.equal((await v.request.get(audioRes.url())).status(), 404);
   await click(v, "Public chat");
-  const after = await ask(v, mixed);
+  const after = await ask(v, mixed, true);
   assert.equal(after.answer_status, "partial");
   assert.match(after.answer, /06:00/);
   assert.doesNotMatch(after.answer, /ribbon/i);
   assert.equal(after.authorized_citations[0].title, "Ferry timetable");
   await shot(v, "public-after");
   noLeak(await v.content());
+  await clean(v);
   await v.getByLabel("Answer language").selectOption("es");
   const probe = await ask(
     v,
@@ -192,9 +249,10 @@ try {
   assert.equal(probe.model_calls, 0);
   noLeak(JSON.stringify(probe));
   await v.getByLabel("Answer language").selectOption("en");
+  await clean(v);
   await epoch(staff, 2);
   assert.match(
-    (await ask(staff, "Which interview mentioned the ribbons?")).answer,
+    (await ask(staff, "Which interview mentioned the ribbons?", true)).answer,
     /Lina/,
   );
   await shot(staff, "research");
@@ -260,7 +318,9 @@ try {
     .waitFor();
   await a.emulateMedia({ reducedMotion: "no-preference" });
   await epoch(v, 3);
-  const c = await ask(v, mixed);
+  await v.getByText(updated).waitFor();
+  assert.equal(await v.locator(".answer").count(), 0);
+  const c = await ask(v, mixed, true);
   assert.match(c.answer, /blue ribbons/);
   assert.equal(c.answer_status, "partial");
   assert.deepEqual(
@@ -268,9 +328,10 @@ try {
     ["Ferry timetable", "Harbor Gazette"],
   );
   noLeak(await v.content());
+  await clean(v, false);
   await shot(v, "public-restored");
   await epoch(staff, 3);
-  const restoredCaption = await ask(staff, translation);
+  const restoredCaption = await ask(staff, translation, true);
   assert.equal(restoredCaption.cached, false);
   assert.match(restoredCaption.answer, /cintas azules/);
   await click(staff, "Generate Spanish caption");
@@ -374,11 +435,11 @@ try {
   await shot(a, "mobile-graph");
   await v.setViewportSize({ width: 375, height: 812 });
   await epoch(v, 8);
-  await ask(v, mixed);
+  await ask(v, mixed, true);
   await shot(v, "mobile-chat");
   await click(v, "Navigation");
   await click(v, "Sign out");
-  await v.getByLabel("Account").waitFor();
+  await v.getByRole("group", { name: "Account" }).waitFor();
   assert.deepEqual(errors, []);
   assert.deepEqual(networkErrors, []);
   const result = {
